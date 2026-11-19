@@ -1,0 +1,32 @@
+# Certifica Lattes 2.0 — Worker (serve o app e a rota /api/ler)
+name = "certifica-lattes"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Arquivos da aplicação (gerados por `npm run build` na pasta app)
+[assets]
+directory = "../app/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[observability]
+enabled = true
+
+[vars]
+PROVEDOR = "anthropic"
+MODELO_PADRAO = "claude-haiku-5-5"
+MODELO_REPASSE = "claude-sonnet-5-5"
+LIMITE_DIARIO = "20"
+LIMITE_GLOBAL_DIARIO = "500"
+
+# Contador de uso diário. Sem id: o Wrangler cria o namespace no primeiro deploy
+# (provisionamento automático) e o mantém ligado nos deploys seguintes.
+[[kv_namespaces]]
+binding = "USO"
+
+# Segredos (nunca neste arquivo). Configure com:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put SAL_IP             (opcional; sem ele, o sal deriva da chave da API)
+#   npx wrangler secret put TURNSTILE_SECRET   (opcional)

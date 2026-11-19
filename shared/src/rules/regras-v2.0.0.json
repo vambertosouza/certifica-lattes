@@ -1,0 +1,682 @@
+{
+  "versao": "2.0.0",
+  "data": "2026-11-19",
+  "descricao": "Base de regras de enquadramento do Certifica Lattes. Derivada da versão 1.0.0 (conferência das fontes em 05/11/2026).",
+  "fontes": [
+    {
+      "id": "cnpq",
+      "titulo": "CNPq. Manual de Preenchimento do Currículo Lattes",
+      "url": "https://www.gov.br/cnpq/pt-br/teste-nova-capa-2024/manuais-de-uso-das-plataformas-do-cnpq/FINAL_Manual_Lattes.pdf",
+      "tipo": "Oficial (CNPq)",
+      "conferido": "2026-11-05"
+    },
+    {
+      "id": "ufc",
+      "titulo": "Biblioteca Universitária da UFC. Tutorial Currículo Lattes, versão 03 (28/11/2022)",
+      "url": "https://biblioteca.ufc.br/wp-content/uploads/2022/11/tutorial-lattes-2022.pdf",
+      "tipo": "Manual institucional",
+      "conferido": "2026-11-05"
+    },
+    {
+      "id": "unesp",
+      "titulo": "UNESP, ICT. Tutorial Currículo Lattes (2019)",
+      "url": "https://www.ict.unesp.br/Home/pesquisa/escritoriodepesquisa/tutorial-curriculo-lattes.pdf",
+      "tipo": "Manual institucional",
+      "conferido": "2026-11-05"
+    },
+    {
+      "id": "uenf",
+      "titulo": "UENF. Manual CV Lattes (2009, versão antiga da plataforma)",
+      "url": "https://uenf.br/ccta/lta/files/2020/10/Manual-CV-Lattes.pdf",
+      "tipo": "Manual institucional (desatualizado)",
+      "conferido": "2026-11-05"
+    },
+    {
+      "id": "capes_ptt",
+      "titulo": "Orientações para registro no CV Lattes (eduCAPES; material de consultoria, não oficial)",
+      "url": "https://educapes.capes.gov.br/bitstream/capes/644363/2/PTT%20-%20ORIENTA%c3%87%c3%95ES%20PARA%20REGISTRO%20CV%20LATTES%20-%20Antropologia.pdf",
+      "tipo": "Material de apoio",
+      "conferido": "2026-11-05"
+    }
+  ],
+  "regras": [
+    {
+      "id": "formacao_complementar",
+      "secao": "Formação complementar",
+      "subsecao": "Curso de curta duração, extensão, MBA ou outros",
+      "caminho": [
+        "Formação",
+        "Formação complementar",
+        "Incluir novo item"
+      ],
+      "verificacao": "parcial",
+      "nota_verificacao": "Seção e campos (nível, instituição, curso, carga horária, situação) confirmados no manual do CNPq; anos de início e fim conforme tutorial da UNESP (2019). Os rótulos dos menus podem variar na tela atual.",
+      "fontes": [
+        "cnpq",
+        "unesp"
+      ],
+      "quando": "Curso, oficina, workshop ou capacitação frequentado como aluno ou participante, com carga horária.",
+      "evitar": "Cursos que a pessoa ministrou; palestras ou eventos assistidos sem caráter de curso, que cabem em Participação em eventos.",
+      "campos": [
+        {
+          "nome": "Nível",
+          "valor": "{nivel_formacao}",
+          "dica": "Opções do manual do CNPq: Curso de curta duração, Extensão universitária, MBA ou Outros."
+        },
+        {
+          "nome": "Instituição",
+          "valor": "{instituicao_promotora}",
+          "dica": "Use a lupa do Lattes para localizar a instituição; cadastre manualmente só se não existir."
+        },
+        {
+          "nome": "Nome do curso",
+          "valor": "{titulo_lattes}",
+          "dica": ""
+        },
+        {
+          "nome": "Carga horária (horas)",
+          "valor": "{carga_horas}",
+          "dica": "Total do curso em horas. O app não converte outras unidades."
+        },
+        {
+          "nome": "Ano de início",
+          "valor": "{ano_inicio}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano de conclusão",
+          "valor": "{ano_fim}",
+          "dica": ""
+        },
+        {
+          "nome": "Situação do curso",
+          "valor": "Concluído",
+          "dica": "Escolha Concluído só se o certificado atestar a conclusão da atividade."
+        }
+      ]
+    },
+    {
+      "id": "participacao_eventos",
+      "secao": "Eventos",
+      "subsecao": "Participação em eventos, congressos, exposições e feiras",
+      "caminho": [
+        "Eventos",
+        "Participação em eventos, congressos, exposições e feiras",
+        "Incluir novo item"
+      ],
+      "verificacao": "parcial",
+      "nota_verificacao": "A seção consta no sumário do manual do CNPq; tipos de evento e formas de participação vêm dos tutoriais da UFC (2022) e da UENF (2009). Confira os campos na tela.",
+      "fontes": [
+        "cnpq",
+        "ufc",
+        "uenf"
+      ],
+      "quando": "Presença como ouvinte, participante ou convidado em congresso, seminário, simpósio, encontro, feira ou webinar.",
+      "evitar": "Cursos com carga horária e caráter formativo (Formação complementar) e trabalhos apresentados (Apresentação de trabalho).",
+      "campos": [
+        {
+          "nome": "Tipo de evento",
+          "valor": "{tipo_evento}",
+          "dica": "Congresso, Seminário, Simpósio, Oficina, Encontro ou Outra."
+        },
+        {
+          "nome": "Forma de participação",
+          "valor": "{forma_participacao}",
+          "dica": "Ouvinte, Participante ou Convidado."
+        },
+        {
+          "nome": "Nome do evento",
+          "valor": "{evento}{atividade_se_sem_evento}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "País",
+          "valor": "{pais}",
+          "dica": ""
+        },
+        {
+          "nome": "Cidade",
+          "valor": "{cidade}",
+          "dica": ""
+        },
+        {
+          "nome": "Instituição promotora",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "organizacao_eventos",
+      "secao": "Eventos",
+      "subsecao": "Organização de eventos, congressos, exposições, feiras e olimpíadas",
+      "caminho": [
+        "Eventos",
+        "Organização de eventos, congressos, exposições, feiras e olimpíadas",
+        "Incluir novo item"
+      ],
+      "verificacao": "parcial",
+      "nota_verificacao": "Caminho citado no material do eduCAPES; os campos não foram conferidos em manual oficial.",
+      "fontes": [
+        "cnpq",
+        "capes_ptt",
+        "uenf"
+      ],
+      "quando": "Atuação comprovada na organização, coordenação ou comissão organizadora de um evento.",
+      "evitar": "Mera participação no evento.",
+      "campos": [
+        {
+          "nome": "Título do evento",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Natureza",
+          "valor": "{natureza}",
+          "dica": "Ex.: Congresso, Exposição, Concurso, Festival, Olimpíada, Outro."
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "Instituição promotora",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Cidade",
+          "valor": "{cidade}",
+          "dica": ""
+        },
+        {
+          "nome": "País",
+          "valor": "{pais}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "apresentacao_trabalho",
+      "secao": "Produção técnica",
+      "subsecao": "Apresentação de trabalho e palestra",
+      "caminho": [
+        "Produções",
+        "Produção técnica",
+        "Apresentação de trabalho e palestra",
+        "Incluir novo item"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "Seção, naturezas e campos descritos no manual do CNPq.",
+      "fontes": [
+        "cnpq",
+        "ufc"
+      ],
+      "quando": "A pessoa apresentou trabalho, comunicação, conferência ou palestra.",
+      "evitar": "Palestras assistidas como ouvinte.",
+      "campos": [
+        {
+          "nome": "Natureza",
+          "valor": "{natureza}",
+          "dica": "Comunicação, Conferência ou palestra, Congresso, Simpósio ou Outra."
+        },
+        {
+          "nome": "Título",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "País",
+          "valor": "{pais}",
+          "dica": ""
+        },
+        {
+          "nome": "Nome do evento",
+          "valor": "{evento}",
+          "dica": ""
+        },
+        {
+          "nome": "Instituição promotora",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Cidade",
+          "valor": "{cidade}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "curso_ministrado",
+      "secao": "Produção técnica",
+      "subsecao": "Curso de curta duração ministrado",
+      "caminho": [
+        "Produções",
+        "Produção técnica",
+        "Curso de curta duração ministrado",
+        "Incluir novo item"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "Seção e campos (nível, participação, duração e unidade) descritos no manual do CNPq.",
+      "fontes": [
+        "cnpq",
+        "ufc"
+      ],
+      "quando": "A pessoa ministrou, lecionou ou facilitou um curso, oficina ou minicurso.",
+      "evitar": "Cursos realizados como aluno.",
+      "campos": [
+        {
+          "nome": "Título oficial do curso",
+          "valor": "{titulo_lattes}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "País",
+          "valor": "{pais}",
+          "dica": ""
+        },
+        {
+          "nome": "Nível do curso",
+          "valor": "{natureza}",
+          "dica": "Extensão, Aperfeiçoamento, Especialização ou Outro."
+        },
+        {
+          "nome": "Participação",
+          "valor": "{forma_participacao}",
+          "dica": "Docente, Organizador ou Outra."
+        },
+        {
+          "nome": "Duração",
+          "valor": "{carga_horaria}",
+          "dica": ""
+        },
+        {
+          "nome": "Unidade da duração",
+          "valor": "{carga_horaria_unidade}",
+          "dica": "Horas, Dias ou Semanas, como no certificado."
+        },
+        {
+          "nome": "Instituição promotora",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Cidade",
+          "valor": "{cidade}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "assessoria_consultoria",
+      "secao": "Produção técnica",
+      "subsecao": "Assessoria e consultoria",
+      "caminho": [
+        "Produções",
+        "Produção técnica",
+        "Assessoria e consultoria",
+        "Incluir novo item"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "Seção própria no manual do CNPq, com natureza Assessoria ou Consultoria e duração em meses.",
+      "fontes": [
+        "cnpq",
+        "capes_ptt"
+      ],
+      "quando": "Prestação de apoio técnico especializado a pessoas, empresas ou programas: mentoria técnica, assessoria, consultoria.",
+      "evitar": "Orientação acadêmica formal; participação como aluno em programa de mentoria.",
+      "campos": [
+        {
+          "nome": "Natureza da atividade",
+          "valor": "{natureza}",
+          "dica": "Assessoria ou Consultoria."
+        },
+        {
+          "nome": "Título",
+          "valor": "{titulo_lattes}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano de conclusão",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "País",
+          "valor": "{pais}",
+          "dica": ""
+        },
+        {
+          "nome": "Finalidade",
+          "valor": "",
+          "dica": "Descreva com suas palavras o objetivo do trabalho prestado."
+        },
+        {
+          "nome": "Duração total (meses)",
+          "valor": "",
+          "dica": "O certificado informa \"{carga_horaria} {carga_horaria_unidade}\". O app não converte horas em meses: informe a duração real."
+        },
+        {
+          "nome": "Instituição contratante ou financiadora",
+          "valor": "{instituicao_promotora}",
+          "dica": "Confirme quem demandou o serviço."
+        },
+        {
+          "nome": "Cidade",
+          "valor": "{cidade}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "trabalhos_tecnicos",
+      "secao": "Produção técnica",
+      "subsecao": "Trabalhos técnicos",
+      "caminho": [
+        "Produções",
+        "Produção técnica",
+        "Trabalhos técnicos",
+        "Incluir novo item"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "Seção e campos descritos no manual do CNPq.",
+      "fontes": [
+        "cnpq"
+      ],
+      "quando": "Elaboração de parecer, projeto, relatório técnico ou produto técnico com entrega identificável.",
+      "evitar": "Participação em cursos ou eventos.",
+      "campos": [
+        {
+          "nome": "Natureza",
+          "valor": "{natureza}",
+          "dica": "Parecer, Elaboração de projeto, Relatório técnico ou Outra."
+        },
+        {
+          "nome": "Título do trabalho",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano de conclusão",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "País",
+          "valor": "{pais}",
+          "dica": ""
+        },
+        {
+          "nome": "Finalidade",
+          "valor": "",
+          "dica": "Descreva com suas palavras."
+        },
+        {
+          "nome": "Duração total (meses)",
+          "valor": "",
+          "dica": "Informe a duração real; o app não converte unidades."
+        },
+        {
+          "nome": "Instituição financiadora",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Cidade",
+          "valor": "{cidade}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "bancas_trabalho",
+      "secao": "Bancas",
+      "subsecao": "Participação em bancas de trabalhos de conclusão",
+      "caminho": [
+        "Bancas",
+        "Participação em bancas de trabalhos de conclusão",
+        "Incluir novo item"
+      ],
+      "verificacao": "parcial",
+      "nota_verificacao": "A seção consta no manual do CNPq; os níveis vêm do tutorial da UFC. Campos não conferidos.",
+      "fontes": [
+        "cnpq",
+        "ufc"
+      ],
+      "quando": "Avaliação de TCC, monografia, dissertação, tese ou qualificação.",
+      "evitar": "Avaliação de projetos, concursos ou prêmios (comissões julgadoras).",
+      "campos": [
+        {
+          "nome": "Nível",
+          "valor": "{natureza}",
+          "dica": "Doutorado, Mestrado, Qualificação, Especialização ou Graduação."
+        },
+        {
+          "nome": "Título do trabalho avaliado",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "Instituição",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Curso ou programa",
+          "valor": "{programa_maior}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "bancas_comissoes",
+      "secao": "Bancas",
+      "subsecao": "Participação em bancas de comissões julgadoras",
+      "caminho": [
+        "Bancas",
+        "Participação em bancas de comissões julgadoras",
+        "Incluir novo item"
+      ],
+      "verificacao": "parcial",
+      "nota_verificacao": "A seção consta no manual do CNPq; os tipos vêm do tutorial da UFC. Campos não conferidos.",
+      "fontes": [
+        "cnpq",
+        "ufc"
+      ],
+      "quando": "Atuação como avaliador em concurso, seleção, prêmio, edital ou avaliação de cursos.",
+      "evitar": "Bancas de trabalhos de conclusão.",
+      "campos": [
+        {
+          "nome": "Natureza",
+          "valor": "{natureza}",
+          "dica": "Professor titular, Concurso público, Livre-docência, Avaliação de cursos ou Outra."
+        },
+        {
+          "nome": "Título",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "Instituição",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        }
+      ]
+    },
+    {
+      "id": "premios",
+      "secao": "Dados gerais",
+      "subsecao": "Prêmios e títulos",
+      "caminho": [
+        "Dados gerais",
+        "Prêmios e títulos",
+        "Incluir novo item"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "Seção e campos descritos no manual do CNPq.",
+      "fontes": [
+        "cnpq",
+        "uenf"
+      ],
+      "quando": "Prêmio, menção honrosa, homenagem ou título recebido.",
+      "evitar": "Certificados de simples participação.",
+      "campos": [
+        {
+          "nome": "Nome do prêmio ou título",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Entidade promotora",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Ano da premiação",
+          "valor": "{ano}",
+          "dica": "Quatro dígitos."
+        }
+      ]
+    },
+    {
+      "id": "atuacao_profissional",
+      "secao": "Atuação",
+      "subsecao": "Atuação profissional",
+      "caminho": [
+        "Atuação",
+        "Atuação profissional",
+        "Incluir novo item"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "No manual do CNPq, Atuação profissional é uma seção própria (não fica em Dados gerais).",
+      "fontes": [
+        "cnpq"
+      ],
+      "quando": "Declaração de vínculo, contratação, nomeação ou exercício de função em uma instituição.",
+      "evitar": "Capacitações para uma função, que não comprovam o exercício dela.",
+      "campos": [
+        {
+          "nome": "Instituição",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        },
+        {
+          "nome": "Tipo de vínculo",
+          "valor": "{natureza}",
+          "dica": "Servidor público, Celetista, Professor visitante, Bolsista ou Outro."
+        },
+        {
+          "nome": "Enquadramento funcional",
+          "valor": "{papel}",
+          "dica": ""
+        },
+        {
+          "nome": "Início do vínculo",
+          "valor": "{data_inicio}",
+          "dica": "Mês e ano."
+        },
+        {
+          "nome": "Fim do vínculo",
+          "valor": "{data_fim}",
+          "dica": "Deixe em branco se o vínculo continua."
+        }
+      ]
+    },
+    {
+      "id": "outras_informacoes",
+      "secao": "Dados gerais",
+      "subsecao": "Outras informações relevantes",
+      "caminho": [
+        "Dados gerais",
+        "Outras informações relevantes"
+      ],
+      "verificacao": "verificado",
+      "nota_verificacao": "Campo de texto livre de até 2.000 caracteres, segundo o manual do CNPq.",
+      "fontes": [
+        "cnpq",
+        "unesp"
+      ],
+      "quando": "Atividade relevante que não se encaixa com segurança em nenhuma seção específica.",
+      "evitar": "Atividades que têm seção própria.",
+      "campos": [
+        {
+          "nome": "Texto (até 2.000 caracteres)",
+          "valor": "{texto_complementar}",
+          "dica": "Acrescente ao texto já existente; o campo é único."
+        }
+      ]
+    },
+    {
+      "id": "orientacoes_outra",
+      "secao": "Orientações",
+      "subsecao": "Orientação concluída de outra natureza",
+      "caminho": [
+        "Orientações",
+        "Orientações e supervisões concluídas",
+        "Incluir novo item"
+      ],
+      "verificacao": "nao_verificado",
+      "nota_verificacao": "A seção consta no sumário do manual do CNPq, mas o tipo \"outra natureza\" e seus campos não foram conferidos.",
+      "fontes": [
+        "cnpq",
+        "ufc"
+      ],
+      "quando": "Orientação acadêmica formal, com orientando e trabalho identificados.",
+      "evitar": "Mentorias de empreendedorismo ou carreira sem orientando e trabalho acadêmico identificados.",
+      "campos": [
+        {
+          "nome": "Natureza",
+          "valor": "{natureza}",
+          "dica": "Confira as opções disponíveis na tela."
+        },
+        {
+          "nome": "Título do trabalho",
+          "valor": "{atividade}",
+          "dica": ""
+        },
+        {
+          "nome": "Nome do orientando",
+          "valor": "",
+          "dica": "Não consta no certificado: preencha."
+        },
+        {
+          "nome": "Ano",
+          "valor": "{ano}",
+          "dica": ""
+        },
+        {
+          "nome": "Instituição",
+          "valor": "{instituicao_promotora}",
+          "dica": ""
+        }
+      ]
+    }
+  ]
+}
