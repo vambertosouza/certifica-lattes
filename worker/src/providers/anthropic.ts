@@ -36,7 +36,7 @@ export class AnthropicProvider implements AIProvider {
       body: JSON.stringify({
         model: modelo,
         max_tokens: 4096,
-        temperature: 0,
+        // Sem temperature/top_p/top_k: os modelos 5.5 recusam esses parâmetros (erro 400).
         // As instruções são iguais em toda leitura: o cache reduz o custo da entrada.
         system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content }],

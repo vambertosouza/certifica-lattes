@@ -134,7 +134,7 @@ describe('adaptador Anthropic', () => {
     const r = await new AnthropicProvider('k', fetchImpl).read({ system: 'S', text: 'T', images: [{ mediaType: 'image/jpeg', data: JPEG }] }, 'claude-haiku-5-5');
     expect(enviado.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(enviado.messages[0].content[0].type).toBe('image');
-    expect(enviado.temperature).toBe(0);
+    expect(enviado).not.toHaveProperty('temperature'); expect(enviado).not.toHaveProperty('top_p'); expect(enviado).not.toHaveProperty('top_k');
     expect(r).toMatchObject({ text: '{"campos":{}}', tokensEntrada: 3100, tokensSaida: 50 });
   });
 });
