@@ -12,14 +12,20 @@ interface AnthropicResponse {
 /** Adaptador para a API de mensagens da Anthropic (Claude). */
 export class AnthropicProvider implements AIProvider {
   readonly nome = 'anthropic';
-  constructor(private apiKey: string, private fetchImpl: typeof fetch = fetch) {}
+  private apiKey: string;
+  constructor(apiKey: string, private fetchImpl: typeof fetch = fetch) {
+    // Espaços ou quebras de linha coladas junto com a chave invalidam o cabeçalho.
+    this.apiKey = apiKey.trim();
+  }
 
   async read(input: ReadInput, modelo: string, signal?: AbortSignal): Promise<ReadOutput> {
     const content = [
       ...input.images.map(img => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } })),
       { type: 'text', text: input.text },
     ];
-    const res = await this.fetchImpl(API, {
+    let res: Response;
+    try {
+      res = await this.fetchImpl(API, {
       method: 'POST',
       signal,
       headers: { 'content-type': 'application/json', 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
@@ -31,12 +37,15 @@ export class AnthropicProvider implements AIProvider {
         system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content }],
       }),
-    });
+      });
+    } catch (e) {
+      throw new ProviderError(`Anthropic: falha de rede (${(e as Error)?.name || 'erro'})`, 0, 'rede');
+    }
     let body: AnthropicResponse = {};
     try { body = await res.json() as AnthropicResponse; } catch { /* corpo vazio */ }
     if (!res.ok) {
-      const retry = res.status === 429 || res.status === 529 || res.status >= 500;
-      throw new ProviderError(`Anthropic ${res.status}: ${body.error?.type || 'erro'}`, res.status === 400 ? 422 : 502, retry);
+      const tipo = body.error?.type || 'erro';
+      throw new ProviderError(`Anthropic ${res.status}: ${tipo}`, res.status, tipo, String(body.error?.message || '').slice(0, 160));
     }
     const text = (body.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('');
     const u = body.usage || {};

@@ -127,4 +127,4 @@ export interface LerResponse {
   restantesHoje: number;
 }
 
-export interface LerErro { ok: false; codigo: string; mensagem: string }
+export interface LerErro { ok: false; codigo: string; mensagem: string; /** Código técnico curto, para diagnóstico. */ detalhe?: string }

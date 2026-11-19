@@ -47,6 +47,11 @@ const MSG: Record<string, [number, string]> = {
   limite_global: [429, 'O serviço atingiu o limite de leituras de hoje. Tente amanhã ou use o preenchimento manual.'],
   nao_configurado: [503, 'A leitura automática ainda não foi configurada nesta instalação. Use o preenchimento manual.'],
   provedor: [502, 'O serviço de IA não respondeu. Tente de novo em alguns minutos.'],
+  chave_invalida: [502, 'A chave da API da Anthropic foi recusada. Confira no Cloudflare se ela foi colada inteira, sem espaços, e se continua ativa no console da Anthropic.'],
+  sem_credito: [502, 'A conta da API da Anthropic está sem créditos. Adicione créditos em console.anthropic.com (Billing) e tente de novo.'],
+  modelo_indisponivel: [502, 'O modelo de IA configurado não está disponível para esta conta da API.'],
+  provedor_ocupado: [503, 'O serviço de IA está sobrecarregado ou atingiu o limite da conta. Tente de novo em alguns minutos.'],
+  pedido_recusado: [502, 'O serviço de IA recusou o pedido.'],
   resposta_invalida: [502, 'A leitura voltou fora do formato esperado. Tente analisar de novo.'],
 };
 
@@ -60,10 +65,22 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
 const json = (body: unknown, status: number, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 
-const erro = (codigo: string, extra: Record<string, string> = {}) => {
+const erro = (codigo: string, extra: Record<string, string> = {}, detalhe?: string) => {
   const [status, mensagem] = MSG[codigo] || [500, 'Erro inesperado.'];
-  return json({ ok: false, codigo, mensagem } satisfies LerErro, status, extra);
+  return json({ ok: false, codigo, mensagem, ...(detalhe ? { detalhe } : {}) } satisfies LerErro, status, extra);
 };
+
+/** Traduz a falha do provedor num código que diz ao usuário o que fazer. */
+export function codigoDoProvedor(e: unknown): string {
+  if (!(e instanceof ProviderError)) return 'provedor';
+  const st = e.httpStatus, d = e.detalhe.toLowerCase();
+  if (st === 401 || st === 403 || e.tipo === 'authentication_error' || e.tipo === 'permission_error') return 'chave_invalida';
+  if (/credit|billing|balance/.test(d)) return 'sem_credito';
+  if (st === 404 || e.tipo === 'not_found_error') return 'modelo_indisponivel';
+  if (st === 429 || st === 529 || e.tipo === 'rate_limit_error' || e.tipo === 'overloaded_error') return 'provedor_ocupado';
+  if (st === 400) return 'pedido_recusado';
+  return 'provedor';
+}
 
 function mediaTypeOf(b64: string): ReadInput['images'][number]['mediaType'] | null {
   if (b64.startsWith('/9j/')) return 'image/jpeg';
@@ -156,7 +173,12 @@ export async function handleLer(req: Request, env: Env, deps: Deps = {}): Promis
   };
 
   try {
-    resultado = await tentar(padrao);
+    try { resultado = await tentar(padrao); }
+    catch (e) {
+      // Modelo padrão indisponível: tenta direto o modelo de repasse.
+      if (!(e instanceof ProviderError && e.httpStatus === 404) || !repasse || repasse === padrao) throw e;
+      resultado = null;
+    }
     if ((!resultado || needsEscalation(resultado, regras)) && repasse && repasse !== padrao) {
       const anterior = resultado, modeloAnterior = modelo;
       const segundo = await tentar(repasse).catch(() => null);
@@ -164,9 +186,11 @@ export async function handleLer(req: Request, env: Env, deps: Deps = {}): Promis
       else { resultado = anterior; modelo = modeloAnterior; }
     }
   } catch (e) {
-    const codigo = e instanceof ProviderError && e.status === 422 ? 'resposta_invalida' : 'provedor';
-    logLeitura({ ok: false, codigo, modelo, ms: Date.now() - t0, imagens: v.images.length, paginas: v.req.totalPaginas, tokens_entrada: tin, tokens_saida: tout });
-    return erro(codigo, cors);
+    const codigo = codigoDoProvedor(e);
+    const pe = e instanceof ProviderError ? e : null;
+    const detalhe = pe ? `Anthropic ${pe.httpStatus || 'rede'} ${pe.tipo}`.trim() : 'erro interno';
+    logLeitura({ ok: false, codigo, modelo, ms: Date.now() - t0, imagens: v.images.length, paginas: v.req.totalPaginas, tokens_entrada: tin, tokens_saida: tout, provedor_status: pe?.httpStatus ?? null, provedor_tipo: pe?.tipo ?? '', provedor_msg: pe?.detalhe ?? String((e as Error)?.message || e).slice(0, 160) });
+    return erro(codigo, cors, detalhe);
   }
   if (!resultado) {
     logLeitura({ ok: false, codigo: 'resposta_invalida', modelo, ms: Date.now() - t0, tokens_entrada: tin, tokens_saida: tout });

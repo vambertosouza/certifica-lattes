@@ -3,6 +3,7 @@ import { handle, type Env } from '../src/handler';
 import { MemoryCounter } from '../src/limits';
 import { AnthropicProvider } from '../src/providers/anthropic';
 import type { AIProvider, ReadInput } from '../src/providers/types';
+import { ProviderError } from '../src/providers/types';
 
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/';
 const boa = { legibilidade: 'boa', confianca_extracao: 'alta', campos: { atividade: { valor: 'Oficina X', status: 'confirmado', trecho: 'oficina X', pagina: 1 } }, enquadramento: { regra: 'formacao_complementar', confianca: 'alta' } };
@@ -135,5 +136,34 @@ describe('adaptador Anthropic', () => {
     expect(enviado.messages[0].content[0].type).toBe('image');
     expect(enviado.temperature).toBe(0);
     expect(r).toMatchObject({ text: '{"campos":{}}', tokensEntrada: 3100, tokensSaida: 50 });
+  });
+});
+
+describe('erros do provedor', () => {
+
+  const falha = (err: Error) => fake({ haiku: err, sonnet: err });
+  const caso = async (err: Error) => {
+    const r = await handle(post(pedido), env, { provider: falha(err), counter: new MemoryCounter() });
+    return r.json() as Promise<any>;
+  };
+  it('chave recusada', async () => {
+    const j = await caso(new ProviderError('x', 401, 'authentication_error', 'invalid x-api-key'));
+    expect(j.codigo).toBe('chave_invalida'); expect(j.detalhe).toBe('Anthropic 401 authentication_error');
+  });
+  it('sem crédito', async () => expect((await caso(new ProviderError('x', 400, 'invalid_request_error', 'Your credit balance is too low'))).codigo).toBe('sem_credito'));
+  it('sobrecarga', async () => expect((await caso(new ProviderError('x', 529, 'overloaded_error'))).codigo).toBe('provedor_ocupado'));
+  it('modelo padrão indisponível cai no repasse', async () => {
+    const p = fake({ haiku: new ProviderError('x', 404, 'not_found_error'), sonnet: boa });
+    const j: any = await (await handle(post(pedido), env, { provider: p, counter: new MemoryCounter() })).json();
+    expect(j.ok).toBe(true); expect(j.modelo).toBe('sonnet');
+  });
+});
+
+describe('chave com espaços', () => {
+  it('é limpa antes de ir no cabeçalho', async () => {
+    let key = '';
+    const fetchImpl = (async (_u: string, init: RequestInit) => { key = (init.headers as any)['x-api-key']; return new Response(JSON.stringify({ content: [{ type: 'text', text: '{}' }] })); }) as unknown as typeof fetch;
+    await new AnthropicProvider(' sk-ant-abc\n', fetchImpl).read({ system: 's', text: 't', images: [] }, 'm');
+    expect(key).toBe('sk-ant-abc');
   });
 });
