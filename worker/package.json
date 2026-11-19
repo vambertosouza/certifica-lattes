@@ -1,4 +1,4 @@
-{ "name": "@cl/worker", "version": "2.0.0-alpha.1", "private": true, "type": "module",
+{ "name": "@cl/worker", "version": "2.0.0", "private": true, "type": "module",
   "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
   "dependencies": { "@cl/shared": "*" },
   "devDependencies": { "wrangler": "^4.0.0", "@cloudflare/workers-types": "^4.20251101.0" } }
