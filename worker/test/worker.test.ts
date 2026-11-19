@@ -167,3 +167,16 @@ describe('chave com espaços', () => {
     expect(key).toBe('sk-ant-abc');
   });
 });
+
+describe('fetch padrão do adaptador', () => {
+  it('não é chamado como método do objeto (evita "Illegal invocation" no Cloudflare)', async () => {
+    const original = globalThis.fetch;
+    let thisArg: unknown = 'não chamado';
+    globalThis.fetch = function (this: unknown) { thisArg = this; return Promise.resolve(new Response(JSON.stringify({ content: [{ type: 'text', text: '{}' }] }))); } as typeof fetch;
+    try {
+      const p = new AnthropicProvider('k');
+      await p.read({ system: 's', text: 't', images: [] }, 'm');
+      expect(thisArg).not.toBe(p);
+    } finally { globalThis.fetch = original; }
+  });
+});

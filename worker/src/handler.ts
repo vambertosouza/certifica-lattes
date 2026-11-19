@@ -188,7 +188,7 @@ export async function handleLer(req: Request, env: Env, deps: Deps = {}): Promis
   } catch (e) {
     const codigo = codigoDoProvedor(e);
     const pe = e instanceof ProviderError ? e : null;
-    const detalhe = pe ? `Anthropic ${pe.httpStatus || 'rede'} ${pe.tipo}`.trim() : 'erro interno';
+    const detalhe = pe ? (pe.httpStatus ? `Anthropic ${pe.httpStatus} ${pe.tipo}` : `falha de rede: ${pe.detalhe}`) : `erro interno: ${String((e as Error)?.message || e).slice(0, 120)}`;
     logLeitura({ ok: false, codigo, modelo, ms: Date.now() - t0, imagens: v.images.length, paginas: v.req.totalPaginas, tokens_entrada: tin, tokens_saida: tout, provedor_status: pe?.httpStatus ?? null, provedor_tipo: pe?.tipo ?? '', provedor_msg: pe?.detalhe ?? String((e as Error)?.message || e).slice(0, 160) });
     return erro(codigo, cors, detalhe);
   }

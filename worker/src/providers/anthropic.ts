@@ -13,7 +13,11 @@ interface AnthropicResponse {
 export class AnthropicProvider implements AIProvider {
   readonly nome = 'anthropic';
   private apiKey: string;
-  constructor(apiKey: string, private fetchImpl: typeof fetch = fetch) {
+  private fetchImpl: typeof fetch;
+  constructor(apiKey: string, fetchImpl?: typeof fetch) {
+    // No Cloudflare, `fetch` guardado como propriedade e chamado como método
+    // dá "Illegal invocation". Por isso é sempre chamado solto.
+    this.fetchImpl = fetchImpl ?? ((input, init) => fetch(input, init));
     // Espaços ou quebras de linha coladas junto com a chave invalidam o cabeçalho.
     this.apiKey = apiKey.trim();
   }
@@ -39,7 +43,8 @@ export class AnthropicProvider implements AIProvider {
       }),
       });
     } catch (e) {
-      throw new ProviderError(`Anthropic: falha de rede (${(e as Error)?.name || 'erro'})`, 0, 'rede');
+      const msg = String((e as Error)?.message || e).slice(0, 120);
+      throw new ProviderError(`Anthropic: falha de rede (${msg})`, 0, 'rede', msg);
     }
     let body: AnthropicResponse = {};
     try { body = await res.json() as AnthropicResponse; } catch { /* corpo vazio */ }
