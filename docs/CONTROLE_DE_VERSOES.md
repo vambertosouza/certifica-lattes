@@ -59,3 +59,7 @@ O patch recebido `login-e-creditos.patch` foi aplicado e revisado no mesmo ramo.
 Validação desta revisão: 92 testes aprovados, tipos conferidos e build aprovado. O servidor local do Wrangler não iniciou neste ambiente; não foi possível repetir o ensaio HTTP fornecido no relatório externo. Os testes adicionais da classe CofreDO usam armazenamento emulado, não workerd.
 
 Antes de publicar, configurar e testar Resend, validar migração e concorrência num ambiente Cloudflare separado, revisar textos comerciais e de privacidade e validar exportações/OCR/Turnstile no navegador. O PR permanece rascunho e nenhuma publicação foi realizada.
+
+## Ambiente separado
+
+A preparação do Worker certifica-lattes-teste está descrita em [Ambiente de teste](AMBIENTE_DE_TESTE.md), usando configuração própria sem IDs de KV de produção. A preparação não significa que os testes no Cloudflare foram concluídos.

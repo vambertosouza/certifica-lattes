@@ -1,0 +1,43 @@
+# Ambiente Cloudflare de teste: nunca associa os KV de produção.
+name = "certifica-lattes-teste"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "../app/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[observability]
+enabled = true
+
+[vars]
+PROVEDOR = "simulado"
+VENDA = "1"
+LEITURAS_TESTE = "3"
+CREDITOS_PADRAO = "5"
+LIMITE_DIARIO = "20"
+LIMITE_GLOBAL_DIARIO = "100"
+LINK_COMPRA = ""
+KIWIFY_PRODUTOS = ""
+EMAIL_REMETENTE = ""
+# Segredos próprios do teste: SAL_IP, ADMIN_TOKEN e KIWIFY_TOKEN.
+# Para validar login real: RESEND_API_KEY e EMAIL_REMETENTE verificado.
+# Não habilitar ACESSO_SEM_CODIGO: esta implantação deve testar o login por código.
+
+# Sem IDs: o Wrangler provisiona recursos gerenciados para este Worker.
+[[kv_namespaces]]
+binding = "USO"
+
+[[kv_namespaces]]
+binding = "LICENCAS"
+
+[[durable_objects.bindings]]
+name = "COFRE"
+class_name = "CofreDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CofreDO"]
