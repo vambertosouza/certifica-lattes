@@ -1,7 +1,7 @@
 /** Telas do app (portadas da 1.0.0, com as novidades da 2.0). */
 import {
   FIELD_DEFS, ST_LABEL, VERIF_LABEL, VERIF_CLASS, NIVEL_LABEL, PARAMS, buildRows, pendencias, fieldState,
-  findDuplicates, fmtDate, rulesetLabel, type Alert,
+  findDuplicates, fmtDate, rulesetLabel, pilotDoc, pilotSummary, type Alert,
 } from '@cl/shared';
 import { S, $, esc, fmtSize, docById, isReady, recalc, ruleOf, type AppDoc } from './state';
 import { IMG_PAGES } from './io/files';
@@ -261,6 +261,7 @@ function renderExportar() {
     <div class="row"><button class="btn primary" data-act="export" data-fmt="pdf" data-id="all" ${ok.length ? '' : 'disabled'}>Baixar PDF</button><button class="btn" data-act="export" data-fmt="docx" data-id="all" ${ok.length ? '' : 'disabled'}>Baixar DOCX</button></div></div>
   <div class="panel stack"><h3>Dados estruturados</h3><p class="small muted">Os mesmos certificados selecionados, para planilha (CSV) ou outros sistemas (JSON). O JSON traz também a versão das regras, o modelo de IA e a data da revisão de cada análise.</p>
     <div class="row"><button class="btn" data-act="export-data" data-fmt="csv" ${ok.length ? '' : 'disabled'}>Baixar CSV</button><button class="btn" data-act="export-data" data-fmt="json" ${ok.length ? '' : 'disabled'}>Baixar JSON</button></div></div>
+  ${pilotPanel()}
   </div></div>`}`;
 }
 
@@ -285,4 +286,22 @@ function renderRegras() {
       <label class="full">Campos (uma linha por campo: Nome = valor | dica). Variáveis: ${['{' + FIELD_DEFS.map(f => f.k).join('}, {') + '}', '{ano}, {ano_inicio}, {ano_fim}, {carga_horas}, {titulo_lattes}, {texto_complementar}', Object.keys(PARAMS).map(k => '{' + k + '}').join(', ')].join(', ')}
         <textarea id="r-${i}-cps" class="mono" data-bind="rule-prop" data-i="${i}" data-prop="campos" rows="${r.campos.length + 1}">${esc(r.campos.map(c => `${c.nome} = ${c.valor}${c.dica ? ' | ' + c.dica : ''}`).join('\n'))}</textarea></label>
     </div></details></div>`).join('')}</div>`;
+}
+
+/** Indicadores do piloto calculados com os documentos revisados desta sessão. */
+function pilotPanel() {
+  const docs = S.docs.filter(d => !d.demo).map(pilotDoc).filter((x): x is NonNullable<typeof x> => !!x);
+  if (!docs.length) return '';
+  const s = pilotSummary(docs);
+  const pct = (v: number | null) => v === null ? '—' : `${String(v).replace('.', ',')}%`;
+  const nome = (k: string) => FIELD_DEFS.find(f => f.k === k)?.l || k;
+  return `<div class="panel stack"><h3>Indicadores do piloto</h3><p class="small muted">Calculados com os ${s.documentos} documento(s) lidos pela IA e revisados nesta sessão. A sua revisão é o gabarito: cada campo corrigido conta como erro da leitura. O JSON exportado leva esses dados.</p>
+    <div class="tablewrap"><table><tbody>
+      <tr><td class="campo">Campos mantidos sem correção</td><td>${pct(s.precisaoCampos)} <span class="small muted">(meta ≥ 95%)</span></td></tr>
+      <tr><td class="campo">Seção sugerida mantida</td><td>${pct(s.acuraciaSecao)} <span class="small muted">(meta ≥ 90%)</span></td></tr>
+      <tr><td class="campo">Leituras repassadas ao modelo maior</td><td>${pct(s.taxaRepasse)}</td></tr>
+      <tr><td class="campo">Tempo médio da leitura</td><td>${s.leituraMediaS === null ? '—' : String(s.leituraMediaS).replace('.', ',') + ' s'}</td></tr>
+      <tr><td class="campo">Do envio à revisão (mediana)</td><td>${s.ateRevisaoMedianaS === null ? '—' : Math.round(s.ateRevisaoMedianaS / 60 * 10) / 10 + ' min'}</td></tr>
+      ${s.camposMaisCorrigidos.length ? `<tr><td class="campo">Campos mais corrigidos</td><td>${s.camposMaisCorrigidos.map(([k, n]) => `${esc(nome(k))} (${n})`).join(', ')}</td></tr>` : ''}
+    </tbody></table></div></div>`;
 }

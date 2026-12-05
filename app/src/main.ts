@@ -27,7 +27,7 @@ async function addFiles(list: FileList | File[]) {
   for (const f of [...list]) {
     const kind = classify(f);
     if (!kind) { toast(`${f.name}: formato não aceito. Envie PDF, JPG ou PNG.`); continue; }
-    const doc = newDoc(f, kind); S.docs.push(doc); if (!S.activeId) S.activeId = doc.id; render();
+    const doc = newDoc(f, kind); doc.tempos = { enviadoEm: new Date().toISOString() }; S.docs.push(doc); if (!S.activeId) S.activeId = doc.id; render();
     try { await prepareDoc(doc); doc.status = 'pronto'; }
     catch (e) { doc.status = 'erro'; doc.error = 'Não foi possível abrir o arquivo: ' + ((e as Error)?.message || e); }
     render();
@@ -59,8 +59,9 @@ async function analyze(doc: AppDoc | null) {
     setProgress(doc, 'Enviando ao serviço de leitura…');
     const token = S.api.turnstile ? await getTurnstileToken() : undefined;
     setProgress(doc, 'Aguardando a leitura…');
+    const t0 = performance.now();
     const r = await lerDocumento(doc, doc.ctl.signal, token);
-    applyAI(doc, r.resultado, S.rs.regras, { modelo: r.modelo, versaoRegras: r.versaoRegras });
+    applyAI(doc, r.resultado, S.rs.regras, { modelo: r.modelo, versaoRegras: r.versaoRegras, repassado: r.repassado, leituraMs: Math.round(performance.now() - t0) });
     doc.status = 'analisado'; doc.demo = false;
     toast(`Leitura concluída: ${doc.name}.${r.repassado ? ' Revisada por um modelo maior.' : ''} Confira os campos.`);
   } catch (e) {

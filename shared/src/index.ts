@@ -9,3 +9,4 @@ export * from './duplicates';
 export * from './guide';
 export * from './exportData';
 export * from './demo';
+export * from './pilot';

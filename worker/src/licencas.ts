@@ -8,7 +8,7 @@
  *
  * Chaves no KV (LICENCAS):
  *   lic:<hash do e-mail>      licença (JSON)
- *   sessao:<hash do token>    e-mail da sessão (expira em 180 dias)
+ *   sessao2:<hash do token>   e-mail da sessão (expira em 180 dias); as antigas "sessao:" não valem mais
  *   codigo:<hash do e-mail>   código de acesso pendente (expira em 15 min)
  *   envio:<hash do e-mail>    trava de reenvio do código (60 s)
  *   teste:<hash do IP>        leituras de teste usadas sem compra
@@ -73,15 +73,15 @@ function tokenAleatorio(): string {
 }
 export async function criarSessao(s: Store, email: string): Promise<string> {
   const token = tokenAleatorio();
-  await s.put(`sessao:${await sha256(token)}`, normEmail(email), { expirationTtl: SESSAO_TTL });
+  await s.put(`sessao2:${await sha256(token)}`, normEmail(email), { expirationTtl: SESSAO_TTL });
   return token;
 }
 export async function emailDaSessao(s: Store, token: string): Promise<string | null> {
   if (!token || token.length > 100) return null;
-  return (await s.get(`sessao:${await sha256(token)}`)) || null;
+  return (await s.get(`sessao2:${await sha256(token)}`)) || null;
 }
 export async function encerrarSessao(s: Store, token: string): Promise<void> {
-  const k = `sessao:${await sha256(token)}`;
+  const k = `sessao2:${await sha256(token)}`;
   if (s.delete) await s.delete(k); else await s.put(k, '', { expirationTtl: 60 });
 }
 export function bearer(req: Request): string {
@@ -138,9 +138,10 @@ export async function aplicarEventoKiwify(s: Store, p: any, opts: { mapa?: strin
   const produto = String(p?.Product?.product_id ?? p?.product_id ?? '');
   if (!pedidoId || !validEmail(email)) return { acao: 'ignorado', motivo: 'sem pedido ou e-mail' };
 
-  const pago = status === 'paid' || evento === 'order_approved';
   const chargeback = status === 'chargedback' || evento === 'chargeback';
   const reembolso = status === 'refunded' || evento === 'order_refunded';
+  // estorno tem precedência: um aviso de reembolso pode vir com o status ainda "paid"
+  const pago = !chargeback && !reembolso && (status === 'paid' || evento === 'order_approved');
   if (!pago && !chargeback && !reembolso) return { acao: 'ignorado', motivo: `status ${status || evento || 'desconhecido'}` };
 
   const lic = (await getLic(s, email)) || novaLic(email, now);
@@ -157,7 +158,10 @@ export async function aplicarEventoKiwify(s: Store, p: any, opts: { mapa?: strin
 
   // reembolso ou chargeback
   if (!atual || atual.status !== 'pago') {
-    if (chargeback && atual?.status !== 'chargeback') { lic.status = 'bloqueada'; await putLic(s, lic, now); }
+    if (chargeback && atual?.status !== 'chargeback') lic.status = 'bloqueada';
+    // guarda o estorno que chegou antes da compra, para a compra atrasada não creditar
+    if (!atual) lic.pedidos[pedidoId] = { creditos: 0, status: chargeback ? 'chargeback' : 'reembolsado', em: now.toISOString(), produto: produto || undefined };
+    if (!atual || chargeback) await putLic(s, lic, now);
     return { acao: atual ? 'repetido' : 'ignorado', motivo: atual ? undefined : 'pedido não encontrado' };
   }
   lic.creditos = Math.max(0, lic.creditos - atual.creditos);

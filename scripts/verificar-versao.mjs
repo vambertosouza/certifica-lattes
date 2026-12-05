@@ -31,12 +31,14 @@ if (workerVersion !== version) errors.push('VERSAO_WORKER diverge da versão dos
 for (const marker of ["from './licencas'", '/api/kiwify/webhook', '/api/acesso/']) {
   if (!handler.includes(marker)) errors.push(`Integração da venda ausente no Worker: ${marker}`);
 }
-for (const path of ['worker/src/licencas.ts', 'worker/test/venda.test.ts', 'app/src/io/api.ts', 'shared/src/exportData.ts']) {
+for (const path of ['worker/src/licencas.ts', 'worker/src/cofre.ts', 'worker/test/venda.test.ts', 'worker/test/cofre.test.ts', 'app/src/io/api.ts', 'shared/src/exportData.ts']) {
   if (!existsSync(resolve(root, path))) errors.push(`Módulo obrigatório da versão paga ausente: ${path}`);
 }
 const config = read('worker/wrangler.toml');
 if (!/^binding\s*=\s*"LICENCAS"\s*$/m.test(config)) errors.push('Binding LICENCAS ausente no wrangler.toml.');
 if (!/^VENDA\s*=\s*"1"\s*$/m.test(config)) errors.push('VENDA precisa estar habilitada na configuração da versão paga.');
+if (!/^name\s*=\s*"COFRE"\s*$/m.test(config) || !/^class_name\s*=\s*"CofreDO"\s*$/m.test(config)) errors.push('Binding COFRE/CofreDO ausente.');
+if (/^ACESSO_SEM_CODIGO\s*=\s*"1"\s*$/m.test(config)) errors.push('A configuração principal não deve habilitar login sem código.');
 
 if (errors.length) {
   console.error('Conferência da versão paga falhou:\n- ' + errors.join('\n- '));

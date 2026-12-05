@@ -83,7 +83,7 @@ export async function lerDocumento(doc: AppDoc, signal: AbortSignal, turnstile?:
   }
   let j: LerResponse | LerErro;
   try { j = await r.json(); } catch { throw new ApiError('resposta_invalida', 'O serviço de leitura respondeu fora do formato esperado.'); }
-  if (!j.ok) throw new ApiError(j.codigo, j.mensagem);
+  if (!j.ok) throw new ApiError(j.codigo, j.mensagem + (j.detalhe ? ` (detalhe técnico: ${j.detalhe})` : ''));
   if (typeof j.restantesHoje === 'number') S.api.restantes = j.restantesHoje;
   if (j.plano === 'pago' && typeof j.restantes === 'number') S.acesso.restantes = j.restantes;
   if (j.plano === 'teste' && typeof j.restantes === 'number') S.acesso.testeRestantes = j.restantes;

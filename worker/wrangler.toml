@@ -42,10 +42,19 @@ id = "518a99c857994b0594eca96e0e0e7956"
 binding = "LICENCAS"
 id = "4f35f940afd04772bea6003612197107"
 
+# Débito atômico de créditos, códigos de acesso e testes grátis.
+[[durable_objects.bindings]]
+name = "COFRE"
+class_name = "CofreDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CofreDO"]
+
 # Segredos (nunca neste arquivo). Configure com:
 #   npx wrangler secret put ANTHROPIC_API_KEY
 #   npx wrangler secret put SAL_IP
 #   npx wrangler secret put TURNSTILE_SECRET   (opcional)
 #   npx wrangler secret put KIWIFY_TOKEN       (token do webhook na Kiwify)
 #   npx wrangler secret put ADMIN_TOKEN        (texto longo aleatório, para dar créditos manualmente)
-#   npx wrangler secret put RESEND_API_KEY     (opcional: envia código de acesso por e-mail)
+#   npx wrangler secret put RESEND_API_KEY     (obrigatório para entrar na conta, com EMAIL_REMETENTE)

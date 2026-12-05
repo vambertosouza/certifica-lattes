@@ -4,6 +4,7 @@ import { FIELD_DEFS } from './fields';
 import { buildRows, fieldState, recompute } from './core';
 import { ruleById } from './rules';
 import { clean } from './util';
+import { pilotDoc, linhasEditadas } from './pilot';
 
 export const JSON_SCHEMA_VERSION = '1';
 
@@ -37,6 +38,12 @@ export function analysisRecord(d: Analysis, rs: RuleSet, appVersion: string) {
     versao_regras: d.versaoRegras || rs.versao,
     modelo: d.modelo || (d.demo ? 'demonstracao' : 'manual'),
     revisao: { revisado: d.reviewed, data: d.reviewedAt || null },
+    tempos: { enviado_em: d.tempos?.enviadoEm || null, lido_em: d.tempos?.lidoEm || null, leitura_ms: d.tempos?.leituraMs ?? null },
+    leitura_original: d.leituraOriginal ? {
+      ...d.leituraOriginal,
+      campos: Object.fromEntries(Object.entries(d.leituraOriginal.campos).map(([k, v]) => [k, { ...v, valor: clean(v.valor) }])),
+    } : null,
+    piloto: (() => { const p = pilotDoc(d); return p ? { ...p, linhas_lattes_editadas: linhasEditadas(d, rs.regras) } : null; })(),
     versao_app: appVersion,
   };
 }

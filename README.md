@@ -74,10 +74,21 @@ As pastas app, shared e worker foram recuperadas dos arquivos fornecidos pelo ti
 
 Os comandos de desenvolvimento e validação acima continuam válidos. O código de referência v1-baseline, o manifesto de registro e a documentação histórica não foram regenerados; não representam o hash desta recuperação.
 
-A venda exige VENDA=1, os bindings USO e LICENCAS, LINK_COMPRA e o segredo KIWIFY_TOKEN. CREDITOS_PADRAO e KIWIFY_PRODUTOS configuram os pacotes. O código de acesso por e-mail depende de RESEND_API_KEY e EMAIL_REMETENTE; sem ambos, o código atual permite entrada só pelo e-mail da compra. Essa condição ainda precisa ser corrigida antes de tratar o login como verificação de titularidade.
+A venda exige VENDA=1, os bindings USO e LICENCAS, LINK_COMPRA e o segredo KIWIFY_TOKEN. CREDITOS_PADRAO e KIWIFY_PRODUTOS configuram os pacotes. Na fonte recuperada, o código de acesso por e-mail dependia de RESEND_API_KEY e EMAIL_REMETENTE; sem ambos, ela permitia entrada só pelo e-mail da compra. Esse era o comportamento da fonte recuperada; a revisão de login abaixo passa a exigir código em produção.
 
 Correções incluídas: neutralização de fórmulas no CSV; jsPDF 4.2.1 e AutoTable 5.0.9; cabeçalhos para os arquivos estáticos, com CSP em modo somente relatório. As respostas de API geradas pelo Worker não recebem cabeçalhos pelo arquivo app/public/_headers.
 
 Validação local: conferência de tipos aprovada; 73 testes aprovados; build de produção concluído; geração de PDF com dois exemplos e extração de texto aprovadas; auditoria npm das dependências de produção sem alertas em 05/12/2026. A exportação no navegador, o OCR, o Turnstile e os cabeçalhos em produção ainda precisam de verificação em ambiente de teste.
 
-Esta alteração não corrige a concorrência dos débitos em KV, a autenticação só por e-mail, nem altera a política de testes gratuitos. Não foi publicada no Cloudflare. Antes de integrar à main, confira o deploy automático e valide a versão paga em ambiente separado.
+As primeiras correções de exportação não tratavam concorrência ou login; a revisão abaixo acrescenta essas proteções. A política de testes gratuitos não foi alterada. Não foi publicada no Cloudflare. Antes de integrar à main, confira o deploy automático e valide a versão paga em ambiente separado.
+
+## Login com código e débito atômico (aplicar antes de publicar)
+
+1. Configure o envio de e-mail **antes** do deploy: segredo `RESEND_API_KEY` e variável `EMAIL_REMETENTE` (domínio verificado no Resend). Sem os dois, ninguém entra na conta. `ACESSO_SEM_CODIGO=1` só funciona com `PROVEDOR=simulado` para testes locais; é ignorado no provedor de produção.
+2. Confirme que o segredo `SAL_IP` existe.
+3. As sessões antigas deixam de valer: cada comprador precisa entrar de novo.
+4. O `wrangler.toml` cria o Durable Object `CofreDO` (binding `COFRE`). Os saldos são lidos do KV `LICENCAS` até a primeira escrita; depois vale o Durable Object. Voltar à versão anterior faria o app ler saldos antigos do KV.
+5. Nesta seção, o que se diz acima sobre concorrência e autenticação só por e-mail fica substituído.
+
+
+Os recursos da main (indicadores do piloto, rastreabilidade, mensagens de erro da Anthropic e repasse por indisponibilidade do modelo) foram reintegrados. Veja [Login, créditos e migração](docs/LOGIN_E_CREDITOS.md) para resultados, limites da validação e preparação do ambiente de teste. O teste grátis é contado pelo hash do IP, sem cookie; uma mudança de rede pode gerar nova cota. Nenhuma publicação foi feita.
