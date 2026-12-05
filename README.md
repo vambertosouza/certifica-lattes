@@ -1,5 +1,7 @@
 # Certifica Lattes 2.0
 
+**Versão paga recuperada:** este ramo contém app, shared, worker e o módulo de licenças/créditos. Consulte [Controle de versões e publicação](docs/CONTROLE_DE_VERSOES.md) antes de editar ou publicar. A versão em produção deve ser identificada também pelo commit e pela implantação, não apenas pelo número 2.0.0-alpha.1.
+
 Plataforma de apoio à interpretação e classificação de documentos acadêmicos para o Currículo Lattes.
 Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
 

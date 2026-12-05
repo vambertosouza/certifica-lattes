@@ -1,0 +1,57 @@
+# Controle de versões do Certifica Lattes
+
+Atualizado em 05/12/2026 (America/Fortaleza).
+
+## Onde está o código atual para continuar o trabalho
+
+Repositório privado: https://github.com/vambertosouza/certifica-lattes
+
+Ramo de trabalho recuperado: `recuperacao-versao-paga-correcoes-20261205`.
+
+Revisão aberta: https://github.com/vambertosouza/certifica-lattes/pull/1
+
+Este ramo é a referência para continuar a correção da versão paga enquanto o PR não for integrado. Contém `app/`, `shared/`, `worker/`, `worker/src/licencas.ts`, testes de venda, arquivos de configuração e lockfile. Depois da integração aprovada, a referência volta a ser main. Atualize este documento nessa ocasião.
+
+## O que cada versão representa
+
+| Referência | Identificação | Situação |
+| --- | --- | --- |
+| Código antigo na main na data da recuperação | commit `5f91838672c7bcb32452dcdf476e55d56c7b8958` | Sem venda, login ou créditos; não usar como fonte da versão paga |
+| Fonte paga recuperada e primeiras correções | commit `5697d8f4a55ca8bf15981b913677d54ea5a6a1af` | Recuperação salva no GitHub; revisões posteriores estão no mesmo ramo |
+| Cloudflare observado em 05/12/2026 | Worker `certifica-lattes`, implantação `b2f8d457`, versão informada `2.0.0-alpha.1` | Publicação ativa observada; código inclui licenças, créditos, sessões e webhook Kiwify |
+
+O identificador curto da implantação foi observado no painel. O commit da fonte paga em produção não foi identificado. Os pacotes recuperados são compatíveis com a estrutura encontrada, mas a equivalência integral com produção não foi comprovada. As correções desta recuperação ainda não foram implantadas. Um mesmo número de versão já foi usado para pacotes diferentes; sempre registre também o SHA completo do commit.
+
+## Como continuar e publicar
+
+1. Abra o ramo recuperado acima; não comece de um ZIP antigo. Faça as alterações numa branch criada a partir dele (ou da main depois da integração).
+2. Execute `npm ci`, `npm run verify:version`, `npm run typecheck`, `npm test` e `npm run build`.
+3. Faça commit e push de todas as alterações antes de publicar. Registre o resultado de `git rev-parse HEAD` no PR.
+4. Valide a versão paga em um Worker de teste, com bindings e segredos próprios. A configuração recebida aponta para produção: não a use sem adaptar nome, recursos e credenciais ao ambiente de teste.
+5. Para publicar em produção, confira qual branch aciona o build automático e qual commit será enviado. No painel atual há ligação com o GitHub e histórico de deploys manuais; o comportamento automático precisa ser conferido antes da integração.
+6. Depois do deploy validado, registre aqui a data, SHA completo do commit, ID completo da implantação no Cloudflare, resultado dos testes e versão anterior para reversão. Se houver edição emergencial no painel, copie a alteração de volta ao GitHub imediatamente.
+
+O build da raiz executa uma conferência da versão e da presença do módulo de venda. `npm run deploy -w worker` faz a mesma conferência antes do deploy. Chamadas diretas a `wrangler deploy`, builds executados dentro de app ou edições no painel podem contornar essa conferência; siga os comandos da raiz e o registro acima.
+
+## Dados e segredos
+
+O GitHub guarda o código das licenças, não uma cópia das licenças de compradores. Os saldos, pedidos e sessões existentes permanecem no KV `LICENCAS` do Cloudflare; o contador está em `USO`. Esta recuperação não exportou ou alterou esses dados.
+
+Chaves Anthropic, Kiwify, Resend, token administrativo e sal de IP permanecem nos segredos do Cloudflare. Não colocar `.dev.vars`, `.env`, estado `.wrangler`, tokens ou dados de compradores no Git. Esta cópia exclui configurações e estado locais recebidos no ZIP. O arquivo `.dev.vars.example` contém apenas exemplo de configuração.
+
+## Arquivos recebidos
+
+Os hashes abaixo identificam os anexos originais; não são os hashes da revisão corrigida. Os arquivos de configuração da raiz vieram do ZIP alpha.1 anterior e o lockfile foi reconciliado pelo npm.
+
+| Arquivo original | SHA-256 |
+| --- | --- |
+| `app.zip` | `611f751e29699d29194efc700fe9f44ae11152e780a1c352a61fe801251330b4` |
+| `shared.zip` | `c18e6518a4893545c75dce0853c13dd2b27a41b979857b917bd3a53fafa3ed6a` |
+| `worker.zip` | `2b76a14ef3442e98aa5539c250e1a7553c180f63de71bc9143306b2333567bc9` |
+| `licencas.ts` | `c161dea53f90d40e4cc5953ae9f089b5587f5cfc3d692bd96919909e857903d1` |
+
+O manifesto de registro antigo e a documentação de INPI mantidos no repositório são históricos. Não renomear ou recalcular o pacote de registro original como se fosse esta revisão.
+
+## Pendências antes de liberar as correções
+
+Exigir autenticação por código sem fallback inseguro por e-mail; tornar os débitos de créditos atômicos; revisar teste grátis e textos comerciais/privacidade; validar PDF, OCR, Turnstile e cabeçalhos no navegador em ambiente de teste. O PR permanece rascunho e nenhuma publicação de produção foi realizada nesta recuperação.

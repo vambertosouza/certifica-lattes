@@ -5,13 +5,18 @@
   "description": "Certifica Lattes 2.0 — plataforma de apoio à classificação de documentos acadêmicos para o Currículo Lattes",
   "author": "Vamberto Oliveira de Souza",
   "license": "UNLICENSED",
-  "workspaces": ["shared", "worker", "app"],
+  "workspaces": [
+    "shared",
+    "worker",
+    "app"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p shared && tsc -p worker && tsc -p app",
-    "build": "npm run build -w app",
+    "build": "npm run verify:version && npm run build -w app",
     "dev:app": "npm run dev -w app",
-    "dev:worker": "npm run dev -w worker"
+    "dev:worker": "npm run dev -w worker",
+    "verify:version": "node scripts/verificar-versao.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0",
