@@ -17,3 +17,10 @@ A criação inicial pelo painel pode começar na main. O deploy exige explicitam
 A configuração principal mantém VENDA=1 e não permite login sem código no teste remoto. Para testar a entrega real dos códigos, são necessários RESEND_API_KEY e EMAIL_REMETENTE verificado. Configurar também SAL_IP e tokens próprios ADMIN_TOKEN e KIWIFY_TOKEN neste Worker; não usar os segredos de produção. A configuração de e-mail ainda está pendente da conta/remetente do titular.
 
 Esta configuração não é uma validação concluída. Registrar abaixo o commit e a implantação assim que o deploy terminar e o resultado de cada teste HTTP/da interface. A produção continua no Worker certifica-lattes.
+
+
+## Estado da preparação
+
+Em 05/12/2026 foi criado o Worker separado certifica-lattes-teste. A primeira build da main foi cancelada ainda na inicialização. A branch de build foi alterada e salva para recuperacao-versao-paga-correcoes-20261205, com comando de deploy que usa exclusivamente wrangler.staging.toml. O build do código corrigido e o provisionamento dos recursos ainda precisam concluir. A produção certifica-lattes não foi alterada.
+
+O titular confirmou que ainda não configurou o Resend. Em produção foram observados EMAIL_REMETENTE vazio e ausência de RESEND_API_KEY e SAL_IP. Não implantar o login novo em produção antes da configuração e validação do envio de códigos.
