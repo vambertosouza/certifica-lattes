@@ -3,10 +3,10 @@
 Plataforma de apoio à interpretação e classificação de documentos acadêmicos para o Currículo Lattes.
 Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
 
-© 2026 Vamberto Oliveira de Souza. Todos os direitos reservados. Uso gratuito; é proibido copiar,
+© 2026 Vamberto Oliveira de Souza. Todos os direitos reservados. Preenchimento manual gratuito; leitura por IA com teste e créditos pagos. É proibido copiar,
 modificar ou redistribuir este código sem autorização do autor.
 
-Versão: **2.0.0** · Base de regras: **2.0.0**
+Versão: **2.0.0-alpha.1** · Base de regras: **2.0.0**
 
 ## Como o projeto está organizado
 
@@ -35,23 +35,18 @@ npm run build && cd worker && npx wrangler dev
 # abra http://localhost:8787
 ```
 
-## Publicar no Cloudflare (Workers Builds, ligado ao GitHub)
+## Publicar no Cloudflare (uma vez)
 
-Cada envio para o ramo `main` do GitHub publica sozinho. Configuração única, no painel do Cloudflare:
+1. `cd worker && npx wrangler login` (abre o navegador para entrar na conta Cloudflare).
+2. Crie o contador de uso: `npx wrangler kv namespace create USO` e cole o `id` no `wrangler.toml`, no bloco `[[kv_namespaces]]` (tire o `#` das linhas).
+3. Guarde os segredos (cada comando pede o valor):
+   - `npx wrangler secret put ANTHROPIC_API_KEY` (chave criada em console.anthropic.com)
+   - `npx wrangler secret put SAL_IP` (qualquer texto longo e aleatório)
+4. `cd .. && npm run build && cd worker && npx wrangler deploy`.
+5. Na conta da Anthropic, defina o teto mensal de gasto (proposta inicial: US$ 10).
 
-1. **Workers e Pages → Criar → Importar um repositório** e escolha `certifica-lattes`.
-2. Nome do projeto: `certifica-lattes` (precisa ser igual ao `name` do `worker/wrangler.toml`).
-3. Comando de build: `npm ci && npm run build`
-4. Comando de deploy: `cd worker && npx wrangler deploy`
-5. Diretório raiz: `/` (deixe o padrão).
-6. Depois do primeiro deploy, em **Configurações → Variáveis e segredos**, adicione o segredo
-   `ANTHROPIC_API_KEY` com a chave criada em console.anthropic.com e faça um novo deploy.
-7. Na conta da Anthropic, defina o teto mensal de gasto (proposta inicial: US$ 10).
-
-O contador de uso (KV `USO`) é criado automaticamente no primeiro deploy.
-
-Opcional: proteção contra robôs com Cloudflare Turnstile. Crie o widget no painel, adicione o segredo
-`TURNSTILE_SECRET` no Worker e a variável de build `VITE_TURNSTILE_SITEKEY` com a chave do site.
+Opcional: proteção contra robôs com Cloudflare Turnstile. Crie o widget no painel, guarde a chave secreta
+com `npx wrangler secret put TURNSTILE_SECRET` e gere o app com `VITE_TURNSTILE_SITEKEY=<chave do site> npm run build`.
 
 ## Configurações do serviço (`worker/wrangler.toml`)
 
@@ -69,3 +64,18 @@ Opcional: proteção contra robôs com Cloudflare Turnstile. Crie o widget no pa
 - O registro técnico guarda data, modelo, tokens, tempo, número de páginas e versão das regras. Não guarda nome, texto nem IP.
 - O limite de uso identifica a pessoa por um hash do IP com sal secreto; o IP não é gravado.
 - O OCR roda no aparelho do usuário.
+
+
+## Cópia recuperada da versão paga — 05/12/2026
+
+As pastas app, shared e worker foram recuperadas dos arquivos fornecidos pelo titular. Identificam a versão 2.0.0-alpha.1 e contêm login, créditos e webhook da Kiwify. Os arquivos de configuração da raiz foram reaproveitados do pacote alpha.1 anterior e o lockfile foi reconciliado pelo npm. Esta recuperação não comprova identidade byte a byte com todos os arquivos em produção.
+
+Os comandos de desenvolvimento e validação acima continuam válidos. O código de referência v1-baseline, o manifesto de registro e a documentação histórica não foram regenerados; não representam o hash desta recuperação.
+
+A venda exige VENDA=1, os bindings USO e LICENCAS, LINK_COMPRA e o segredo KIWIFY_TOKEN. CREDITOS_PADRAO e KIWIFY_PRODUTOS configuram os pacotes. O código de acesso por e-mail depende de RESEND_API_KEY e EMAIL_REMETENTE; sem ambos, o código atual permite entrada só pelo e-mail da compra. Essa condição ainda precisa ser corrigida antes de tratar o login como verificação de titularidade.
+
+Correções incluídas: neutralização de fórmulas no CSV; jsPDF 4.2.1 e AutoTable 5.0.9; cabeçalhos para os arquivos estáticos, com CSP em modo somente relatório. As respostas de API geradas pelo Worker não recebem cabeçalhos pelo arquivo app/public/_headers.
+
+Validação local: conferência de tipos aprovada; 73 testes aprovados; build de produção concluído; geração de PDF com dois exemplos e extração de texto aprovadas; auditoria npm das dependências de produção sem alertas em 05/12/2026. A exportação no navegador, o OCR, o Turnstile e os cabeçalhos em produção ainda precisam de verificação em ambiente de teste.
+
+Esta alteração não corrige a concorrência dos débitos em KV, a autenticação só por e-mail, nem altera a política de testes gratuitos. Não foi publicada no Cloudflare. Antes de integrar à main, confira o deploy automático e valide a versão paga em ambiente separado.

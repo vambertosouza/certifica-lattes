@@ -20,13 +20,32 @@ MODELO_PADRAO = "claude-haiku-5-5"
 MODELO_REPASSE = "claude-sonnet-5-5"
 LIMITE_DIARIO = "20"
 LIMITE_GLOBAL_DIARIO = "500"
+# Venda pela Kiwify (veja "Vender pela Kiwify" no README)
+VENDA = "1"
+LEITURAS_TESTE = "3"
+CREDITOS_PADRAO = "50"
+# Créditos por produto da Kiwify (opcional): '{"<id do produto>": 50, "<outro id>": 150}'
+KIWIFY_PRODUTOS = ""
+LINK_COMPRA = "https://pay.kiwify.com.br/RGGDcqd"
+# Remetente do código de acesso (só se usar o Resend): "Certifica Lattes <acesso@seudominio.com.br>"
+EMAIL_REMETENTE = ""
 
-# Contador de uso diário. Sem id: o Wrangler cria o namespace no primeiro deploy
-# (provisionamento automático) e o mantém ligado nos deploys seguintes.
+# Contador de uso diário. Crie com: npx wrangler kv namespace create USO
+# e cole o id abaixo.
 [[kv_namespaces]]
 binding = "USO"
+id = "518a99c857994b0594eca96e0e0e7956"
+
+# Licenças, créditos e sessões da venda. Crie com: npx wrangler kv namespace create LICENCAS
+# e cole o id abaixo.
+[[kv_namespaces]]
+binding = "LICENCAS"
+id = "4f35f940afd04772bea6003612197107"
 
 # Segredos (nunca neste arquivo). Configure com:
 #   npx wrangler secret put ANTHROPIC_API_KEY
-#   npx wrangler secret put SAL_IP             (opcional; sem ele, o sal deriva da chave da API)
+#   npx wrangler secret put SAL_IP
 #   npx wrangler secret put TURNSTILE_SECRET   (opcional)
+#   npx wrangler secret put KIWIFY_TOKEN       (token do webhook na Kiwify)
+#   npx wrangler secret put ADMIN_TOKEN        (texto longo aleatório, para dar créditos manualmente)
+#   npx wrangler secret put RESEND_API_KEY     (opcional: envia código de acesso por e-mail)

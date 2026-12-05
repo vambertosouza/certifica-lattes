@@ -6,6 +6,22 @@ import {
 
 const rs = DEFAULT_RULESET, rules = rs.regras;
 
+describe('CSV seguro', () => {
+  it.each(['=HYPERLINK("http://exemplo.invalid")', '+1+1', '-1+1', '@SUM(A1)', '  =1+1', '\t=1+1'])('neutraliza fórmula em nome e campo: %s', valor => {
+    const d = newAnalysis('x', valor);
+    d.fields.atividade.valor = valor;
+    const csv = toCSV([d], rs);
+    const esperado = `"'${valor.replace(/"/g, '""')}"`;
+    expect(csv).toContain(esperado);
+    expect(csv.split(esperado)).toHaveLength(3);
+  });
+
+  it('preserva texto comum e escapa aspas', () => {
+    const csv = toCSV([newAnalysis('x', 'Curso "Gestão".pdf')], rs);
+    expect(csv).toContain('"Curso ""Gestão"".pdf"');
+  });
+});
+
 describe('leitura da resposta da IA', () => {
   it('aceita JSON com cerca de código e texto em volta', () => {
     expect(parseAIText('Aqui está:\n```json\n{"campos":{}}\n```').campos).toEqual({});

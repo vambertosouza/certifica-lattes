@@ -24,10 +24,5 @@ export interface AIProvider {
 }
 
 export class ProviderError extends Error {
-  /**
-   * @param httpStatus status HTTP devolvido pelo provedor (0 = falha de rede)
-   * @param tipo tipo de erro informado pelo provedor (ex.: authentication_error)
-   * @param detalhe mensagem curta do provedor; nunca contém dados do documento
-   */
-  constructor(message: string, readonly httpStatus = 0, readonly tipo = '', readonly detalhe = '') { super(message); }
+  constructor(message: string, readonly status = 502, readonly retryable = false) { super(message); }
 }

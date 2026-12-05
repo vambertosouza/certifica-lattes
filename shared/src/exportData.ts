@@ -4,7 +4,6 @@ import { FIELD_DEFS } from './fields';
 import { buildRows, fieldState, recompute } from './core';
 import { ruleById } from './rules';
 import { clean } from './util';
-import { pilotDoc, linhasEditadas } from './pilot';
 
 export const JSON_SCHEMA_VERSION = '1';
 
@@ -38,12 +37,6 @@ export function analysisRecord(d: Analysis, rs: RuleSet, appVersion: string) {
     versao_regras: d.versaoRegras || rs.versao,
     modelo: d.modelo || (d.demo ? 'demonstracao' : 'manual'),
     revisao: { revisado: d.reviewed, data: d.reviewedAt || null },
-    tempos: { enviado_em: d.tempos?.enviadoEm || null, lido_em: d.tempos?.lidoEm || null, leitura_ms: d.tempos?.leituraMs ?? null },
-    leitura_original: d.leituraOriginal ? {
-      ...d.leituraOriginal,
-      campos: Object.fromEntries(Object.entries(d.leituraOriginal.campos).map(([k, v]) => [k, { ...v, valor: clean(v.valor) }])),
-    } : null,
-    piloto: (() => { const p = pilotDoc(d); return p ? { ...p, linhas_lattes_editadas: linhasEditadas(d, rs.regras) } : null; })(),
     versao_app: appVersion,
   };
 }
@@ -69,7 +62,9 @@ const CSV_COLS: [string, (d: Analysis, rs: RuleSet) => string][] = [
   ['Modelo de IA', d => d.modelo || (d.demo ? 'demonstração' : 'manual')],
 ];
 
-const cell = (s: string) => `"${clean(s).replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+/** Impede que o Excel trate como fórmula um texto vindo do documento. */
+const semFormula = (s: string) => (/^\s*[=+\-@]/.test(s) ? `'${s}` : s);
+const cell = (s: string) => `"${semFormula(clean(s).replace(/\r?\n/g, ' ')).replace(/"/g, '""')}"`;
 
 /** CSV separado por ponto e vírgula, com BOM, para abrir direto no Excel em português. */
 export function toCSV(docs: Analysis[], rs: RuleSet): string {

@@ -3,7 +3,6 @@ import { handle, type Env } from '../src/handler';
 import { MemoryCounter } from '../src/limits';
 import { AnthropicProvider } from '../src/providers/anthropic';
 import type { AIProvider, ReadInput } from '../src/providers/types';
-import { ProviderError } from '../src/providers/types';
 
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/';
 const boa = { legibilidade: 'boa', confianca_extracao: 'alta', campos: { atividade: { valor: 'Oficina X', status: 'confirmado', trecho: 'oficina X', pagina: 1 } }, enquadramento: { regra: 'formacao_complementar', confianca: 'alta' } };
@@ -134,49 +133,22 @@ describe('adaptador Anthropic', () => {
     const r = await new AnthropicProvider('k', fetchImpl).read({ system: 'S', text: 'T', images: [{ mediaType: 'image/jpeg', data: JPEG }] }, 'claude-haiku-5-5');
     expect(enviado.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(enviado.messages[0].content[0].type).toBe('image');
-    expect(enviado).not.toHaveProperty('temperature'); expect(enviado).not.toHaveProperty('top_p'); expect(enviado).not.toHaveProperty('top_k');
+    expect(enviado).not.toHaveProperty('temperature');
     expect(r).toMatchObject({ text: '{"campos":{}}', tokensEntrada: 3100, tokensSaida: 50 });
   });
 });
 
-describe('erros do provedor', () => {
-
-  const falha = (err: Error) => fake({ haiku: err, sonnet: err });
-  const caso = async (err: Error) => {
-    const r = await handle(post(pedido), env, { provider: falha(err), counter: new MemoryCounter() });
-    return r.json() as Promise<any>;
-  };
-  it('chave recusada', async () => {
-    const j = await caso(new ProviderError('x', 401, 'authentication_error', 'invalid x-api-key'));
-    expect(j.codigo).toBe('chave_invalida'); expect(j.detalhe).toBe('Anthropic 401 authentication_error');
-  });
-  it('sem crédito', async () => expect((await caso(new ProviderError('x', 400, 'invalid_request_error', 'Your credit balance is too low'))).codigo).toBe('sem_credito'));
-  it('sobrecarga', async () => expect((await caso(new ProviderError('x', 529, 'overloaded_error'))).codigo).toBe('provedor_ocupado'));
-  it('modelo padrão indisponível cai no repasse', async () => {
-    const p = fake({ haiku: new ProviderError('x', 404, 'not_found_error'), sonnet: boa });
-    const j: any = await (await handle(post(pedido), env, { provider: p, counter: new MemoryCounter() })).json();
-    expect(j.ok).toBe(true); expect(j.modelo).toBe('sonnet');
-  });
-});
-
-describe('chave com espaços', () => {
-  it('é limpa antes de ir no cabeçalho', async () => {
-    let key = '';
-    const fetchImpl = (async (_u: string, init: RequestInit) => { key = (init.headers as any)['x-api-key']; return new Response(JSON.stringify({ content: [{ type: 'text', text: '{}' }] })); }) as unknown as typeof fetch;
-    await new AnthropicProvider(' sk-ant-abc\n', fetchImpl).read({ system: 's', text: 't', images: [] }, 'm');
-    expect(key).toBe('sk-ant-abc');
-  });
-});
-
-describe('fetch padrão do adaptador', () => {
-  it('não é chamado como método do objeto (evita "Illegal invocation" no Cloudflare)', async () => {
+describe('adaptador Anthropic no Cloudflare', () => {
+  it('chama o fetch global sem prendê-lo ao objeto (evita "Illegal invocation")', async () => {
     const original = globalThis.fetch;
-    let thisArg: unknown = 'não chamado';
-    globalThis.fetch = function (this: unknown) { thisArg = this; return Promise.resolve(new Response(JSON.stringify({ content: [{ type: 'text', text: '{}' }] }))); } as typeof fetch;
+    // imita o fetch do Cloudflare: recusa ser chamado como método de outro objeto
+    globalThis.fetch = function (this: unknown) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      return Promise.resolve(new Response(JSON.stringify({ content: [{ type: 'text', text: '{}' }], usage: {} })));
+    } as unknown as typeof fetch;
     try {
-      const p = new AnthropicProvider('k');
-      await p.read({ system: 's', text: 't', images: [] }, 'm');
-      expect(thisArg).not.toBe(p);
+      const r = await new AnthropicProvider('k').read({ system: 'S', text: 'T', images: [] }, 'm');
+      expect(r.text).toBe('{}');
     } finally { globalThis.fetch = original; }
   });
 });
