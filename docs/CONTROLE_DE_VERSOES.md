@@ -63,3 +63,5 @@ Antes de publicar, configurar e testar Resend, validar migração e concorrênci
 ## Ambiente separado
 
 A preparação do Worker certifica-lattes-teste está descrita em [Ambiente de teste](AMBIENTE_DE_TESTE.md), usando configuração própria sem IDs de KV de produção. A preparação não significa que os testes no Cloudflare foram concluídos.
+
+O ambiente simulado foi implantado e aberto no navegador. O domínio Resend está pending; a inclusão dos registros está bloqueada pela transição do Registro.br. Os IDs da primeira implantação e o ponto de retomada estão em AMBIENTE_DE_TESTE.md. Não confundir esta publicação de teste com atualização de produção.
