@@ -22,7 +22,7 @@ LIMITE_DIARIO = "20"
 LIMITE_GLOBAL_DIARIO = "100"
 LINK_COMPRA = ""
 KIWIFY_PRODUTOS = ""
-EMAIL_REMETENTE = ""
+EMAIL_REMETENTE = "Certifica Lattes <login@acesso.certificaracademico.com.br>"
 # Segredos próprios do teste: SAL_IP, ADMIN_TOKEN e KIWIFY_TOKEN.
 # Para validar login real: RESEND_API_KEY e EMAIL_REMETENTE verificado.
 # Não habilitar ACESSO_SEM_CODIGO: esta implantação deve testar o login por código.
