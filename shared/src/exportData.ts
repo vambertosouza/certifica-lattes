@@ -69,7 +69,9 @@ const CSV_COLS: [string, (d: Analysis, rs: RuleSet) => string][] = [
   ['Modelo de IA', d => d.modelo || (d.demo ? 'demonstração' : 'manual')],
 ];
 
-const cell = (s: string) => `"${clean(s).replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+/** Impede que o Excel trate como fórmula um texto vindo do documento. */
+const semFormula = (s: string) => (/^\s*[=+\-@]/.test(s) ? `'${s}` : s);
+const cell = (s: string) => `"${semFormula(clean(s).replace(/\r?\n/g, ' ')).replace(/"/g, '""')}"`;
 
 /** CSV separado por ponto e vírgula, com BOM, para abrir direto no Excel em português. */
 export function toCSV(docs: Analysis[], rs: RuleSet): string {

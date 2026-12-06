@@ -45,6 +45,12 @@ export const S = {
   rs: loadRules(),
   api: { estado: 'verificando' as ApiState, limiteDiario: 0, restantes: null as number | null, turnstile: false },
   pdfOk: true,
+  /** Venda pela Kiwify: acesso com o e-mail da compra e saldo de créditos. */
+  acesso: {
+    venda: false, ativacao: 'email' as 'email' | 'codigo', linkCompra: '', leiturasTeste: 0, testeRestantes: null as number | null,
+    token: store<string>('cl2_token'), email: store<string>('cl2_email'), restantes: null as number | null,
+    etapa: 'email' as 'email' | 'codigo', enviando: false, aberto: false, msg: '',
+  },
   blocked: '' as string,
 };
 

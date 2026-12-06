@@ -15,7 +15,7 @@ import {
 } from './state';
 import { classify, prepareDoc, rotatePages, releaseDoc, canvasBlob } from './io/files';
 import { needsOCR, runOCR } from './io/ocr';
-import { checkHealth, lerDocumento, ApiError } from './io/api';
+import { checkHealth, lerDocumento, ApiError, pedirCodigo, entrar, sair } from './io/api';
 import { getTurnstileToken } from './io/turnstile';
 import { buildPDF } from './export/pdf';
 import { buildDOCX } from './export/docx';
@@ -68,7 +68,10 @@ async function analyze(doc: AppDoc | null) {
     const err = e instanceof ApiError ? e : new ApiError('erro', 'Não foi possível ler o documento: ' + ((e as Error)?.message || e));
     doc.status = err.codigo === 'cancelado' ? 'pronto' : 'erro';
     doc.error = err.message;
-    if (BLOCKING.includes(err.codigo) || err.codigo === 'limite_pessoa') S.blocked = err.message;
+    if (BLOCKING.includes(err.codigo) || ['limite_pessoa', 'sem_creditos', 'teste_esgotado', 'licenca_bloqueada'].includes(err.codigo)) S.blocked = err.message;
+    if (err.codigo === 'teste_esgotado') { S.acesso.testeRestantes = 0; S.acesso.aberto = true; }
+    if (err.codigo === 'sem_creditos') S.acesso.restantes = 0;
+    if (err.codigo === 'sessao') { await sair(); S.acesso.aberto = true; S.acesso.msg = err.message; }
   } finally { doc.ctl = null; doc.progress = ''; render(); }
 }
 
@@ -186,6 +189,9 @@ document.addEventListener('click', e => {
     case 'ask-reset-rules': $('#confirmReset').innerHTML = `<button class="btn sm danger" data-act="reset-rules">Confirmar restauração</button>`; break;
     case 'reset-rules': resetRules(); render(); toast('Base de regras restaurada.'); break;
     case 'install': promptInstall(); break;
+    case 'acesso-abrir': S.acesso.aberto = true; S.acesso.msg = ''; render(); $<HTMLInputElement>('#acEmail')?.focus(); break;
+    case 'acesso-voltar': S.acesso.etapa = 'email'; S.acesso.msg = ''; render(); break;
+    case 'acesso-sair': sair().then(() => { S.acesso.etapa = 'email'; S.acesso.aberto = false; S.acesso.msg = ''; render(); toast('Você saiu da sua conta neste aparelho.'); }); break;
   }
 });
 
@@ -221,6 +227,24 @@ document.addEventListener('change', e => {
   }
   else if (bind === 'include') { const x = docById(t.dataset.id); if (x) { x.include = t.checked; render(); } }
   else if (bind === 'rule-prop' && t.tagName === 'SELECT') { setRuleProp(+t.dataset.i!, t.dataset.prop!, t.value); render(); }
+});
+
+/* acesso com o e-mail da compra */
+document.addEventListener('submit', async e => {
+  if ((e.target as Element).id !== 'acessoForm') return;
+  e.preventDefault();
+  const a = S.acesso, email = $<HTMLInputElement>('#acEmail').value.trim(), codigo = $<HTMLInputElement>('#acCodigo')?.value.trim();
+  a.enviando = true; a.msg = ''; render();
+  try {
+    if (a.ativacao === 'codigo' && a.etapa === 'email') {
+      a.email = email; a.msg = await pedirCodigo(email); a.etapa = 'codigo';
+    } else {
+      await entrar(email, codigo);
+      a.etapa = 'email'; a.aberto = false; a.msg = ''; S.blocked = '';
+      toast(`Conta conectada: ${a.restantes} crédito(s) de leitura.`);
+    }
+  } catch (err) { a.msg = (err as Error).message; }
+  finally { a.enviando = false; render(); if (a.etapa === 'codigo') $<HTMLInputElement>('#acCodigo')?.focus(); }
 });
 
 /* arrastar e soltar */

@@ -1,0 +1,37 @@
+# Exclusivo para testes locais. Nunca usar este arquivo para publicar.
+name = "certifica-lattes-local"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[assets]
+directory = "../app/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+PROVEDOR = "simulado"
+VENDA = "1"
+LEITURAS_TESTE = "3"
+CREDITOS_PADRAO = "5"
+LIMITE_GLOBAL_DIARIO = "500"
+SAL_IP = "teste-local-sem-dados-reais"
+ADMIN_TOKEN = "teste-local-sem-valor-em-producao"
+ACESSO_SEM_CODIGO = "1"
+
+[[kv_namespaces]]
+binding = "USO"
+id = "00000000000000000000000000000000"
+
+[[kv_namespaces]]
+binding = "LICENCAS"
+id = "11111111111111111111111111111111"
+
+[[durable_objects.bindings]]
+name = "COFRE"
+class_name = "CofreDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CofreDO"]

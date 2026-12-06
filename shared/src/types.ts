@@ -138,6 +138,10 @@ export interface LerResponse {
   versaoRegras: string;
   repassado: boolean;
   restantesHoje: number;
+  /** Com a venda ligada: "pago" (créditos) ou "teste" (leituras grátis). Sem venda: "livre". */
+  plano?: 'pago' | 'teste' | 'livre';
+  /** Créditos ou leituras de teste que sobraram. */
+  restantes?: number;
 }
 
 export interface LerErro { ok: false; codigo: string; mensagem: string; /** Código técnico curto, para diagnóstico. */ detalhe?: string }
