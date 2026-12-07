@@ -15,6 +15,20 @@ const provider = () => ({ nome: 'teste', read: vi.fn(async () => ({ text: JSON.s
 afterEach(() => vi.restoreAllMocks());
 
 describe('segurança das respostas', () => {
+  it('suspende APIs durante o corte sem chamar IA, e mantém a saúde disponível', async () => {
+    const p = provider(), e = { ...env, MANUTENCAO: '1' };
+    for (const path of ['/api/ler', '/api/kiwify/webhook', '/api/admin/creditos', '/api/acesso/entrar', '/api/acesso/saldo']) {
+      const r = await handle(new Request(`https://app.test${path}`, { method: path.endsWith('saldo') ? 'GET' : 'POST' }), e, { provider: p });
+      expect(r.status).toBe(503);
+      expect(r.headers.get('retry-after')).toBe('120');
+      expect(await r.json()).toMatchObject({ codigo: 'manutencao' });
+    }
+    expect(p.read).not.toHaveBeenCalled();
+    const r = await handle(new Request('https://app.test/api/saude'), e);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ manutencao: true, leitura: 'desligada' });
+  });
+
   it('protege HTML, recursos, erros, preflight e API sem alterar o corpo', async () => {
     const assets = { fetch: vi.fn(async () => new Response('<h1>App</h1>', { headers: { 'content-type': 'text/html' } })) };
     for (const [path, method] of [['/', 'GET'], ['/ocr/worker.min.js', 'GET'], ['/api/saude', 'GET'], ['/api/inexistente', 'GET'], ['/api/ler', 'OPTIONS']]) {

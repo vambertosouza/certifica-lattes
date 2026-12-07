@@ -22,7 +22,7 @@ Base: `a68819d396cf4271f3f4f4c125ea782b37ed5464`, branch recuperada da versão p
 
 ## Validação
 
-Foram aprovados 108 testes, checagem TypeScript e build do app, além do empacotamento dry-run do Worker de teste na revisão inicial. Os testes incluem concorrência de leituras pagas contra teto global, restituição dos débitos recusados, mensagens e logs sem conteúdo privado, expiração absoluta do código, sessões legadas, rate limit antes da leitura do corpo e validação Turnstile com hostname/action incorretos. Reexecutar após qualquer alteração posterior.
+Foram aprovados 109 testes, checagem TypeScript e build do app, além do empacotamento dry-run do Worker de teste na revisão inicial. Os testes incluem concorrência de leituras pagas contra teto global, restituição dos débitos recusados, mensagens e logs sem conteúdo privado, expiração absoluta do código, sessões legadas, rate limit antes da leitura do corpo e validação Turnstile com hostname/action incorretos. Reexecutar após qualquer alteração posterior.
 
 Limites: os testes de armazenamento usam emulação. O `wrangler dev` falhou ao enumerar interfaces de rede (`uv_interface_addresses`), de modo que não se trata de validação completa em workerd. A CLI de publicação não está autenticada; o deploy remoto deve ocorrer pelo Workers Builds já conectado ao GitHub.
 
@@ -45,3 +45,20 @@ Produção: nenhuma implantação desta revisão foi realizada no momento deste 
 PR de segurança: https://github.com/vambertosouza/certifica-lattes/pull/3. Código validado no commit `19488f81aca6ce806c937267410d46ee20cbe0ff`.
 
 A branch do Workers Builds de `certifica-lattes-teste` foi alterada para `seguranca/login-erros-limites-20261207`, mantendo o deploy com `wrangler.staging.toml` e os recursos próprios do teste. A variável pública de build e o segredo Turnstile foram salvos. Este registro aciona o build dessa branch; sua conclusão e o teste funcional devem ser conferidos antes de considerar a revisão implantada. O Worker público não foi alterado.
+
+
+## Validação funcional e preparação do corte
+
+O titular concluiu o login com o código entregue por e-mail. Um PDF fictício de uma página foi enviado manualmente, abriu como PDF digitalizado e passou pelo OCR no navegador. Duas leituras com Turnstile válido reduziram o saldo de teste de 5 para 4 e depois 3, com o cofre remoto ativo. As exportações PDF, DOCX, CSV e JSON exibiram confirmação de geração e não registraram erros no console. O navegador não expôs os eventos de download, portanto os bytes desses downloads não foram inspecionados por esta execução. O provedor usado é simulado; não se trata de teste da qualidade da leitura Anthropic.
+
+Foi corrigida a limpeza do widget com turnstile.remove(), em lugar de remover apenas o elemento HTML. Foi incluído o modo MANUTENCAO=1: APIs ficam indisponíveis com HTTP 503 e Retry-After, enquanto /api/saude e os assets continuam acessíveis. Isso permite instalar a revisão sem iniciar escritas no cofre até o corte terminar. A configuração deve ser retirada após validar recursos, backup e segredos.
+
+O titular autorizou as credenciais próprias de produção. O domínio Resend está verificado; uma chave Sending access restrita a acesso.certificaracademico.com.br foi criada e salva como RESEND_API_KEY no Worker público. SAL_IP aleatório também foi salvo. O widget gerenciado de produção foi criado apenas para certifica-lattes.vambertoadm.workers.dev. A chave pública foi salva no build de produção; o segredo Turnstile deve entrar somente depois de a nova revisão ficar em manutenção, para não bloquear o frontend antigo sem sitekey. Nenhum segredo foi incluído no GitHub.
+
+A produção contém uma licença com 50 créditos comprados e 9 usados (saldo 41). Foi criada uma cópia privada no mesmo KV LICENCAS, sob o prefixo backup:seguranca:2026-12-07T07:14:03.809Z:. Não copiar dados de compradores para o ambiente de teste ou o repositório. Conferir novamente a licença depois do corte e preservar o cofre em qualquer reversão posterior.
+
+O comando do Workers Builds de produção foi temporariamente preparado como cd worker && npx wrangler deploy --var MANUTENCAO:1. Antes de integrar na main, validar os testes e o empacotamento. Depois de a saúde confirmar manutenção, configurar TURNSTILE_SECRET de produção, aguardar o encerramento das requisições antigas, conferir uma cópia final dos saldos e só então retirar o modo de manutenção. Registrar os horários exatos do corte. Restaurar o comando normal de deploy ao concluir.
+
+Durante a manutenção, webhooks recebem 503. Conferir eventuais falhas no painel Kiwify e reprocessar as que caírem nessa janela; não presumir entrega sem verificar. A ajuda oficial documenta a consulta e o reenvio de logs: https://ajuda.kiwify.com.br/pt-br/article/como-funcionam-os-webhooks-2ydtgl/ .
+
+Os domínios personalizados ainda não estão associados ao Worker público; o endereço validado nesta revisão é workers.dev. Não confundir a publicação de segurança com a configuração separada do domínio certificaracademico.com.br.

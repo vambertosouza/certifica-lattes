@@ -37,6 +37,7 @@ export interface Env {
   LEITURA_RATE_LIMIT?: RateLimiter;
   ACESSO_RATE_LIMIT?: RateLimiter;
   BUILD_ID?: string;
+  MANUTENCAO?: string;
   VERSAO_PUBLICADA?: { id: string };
   /** Origens extras autorizadas (separadas por vírgula), quando o app roda em outro domínio. */
   ORIGENS?: string;
@@ -402,7 +403,8 @@ async function route(req: Request, env: Env, deps: Deps = {}): Promise<Response>
       const provider = providerFor(env, deps);
       return json({
         ok: true, build: env.BUILD_ID || env.VERSAO_PUBLICADA?.id || 'desenvolvimento', versao: VERSAO_WORKER, versaoRegras: DEFAULT_RULESET.versao,
-        leitura: provider ? (provider.nome === 'simulado' ? 'simulada' : 'ativa') : 'desligada',
+        leitura: env.MANUTENCAO === '1' ? 'desligada' : provider ? (provider.nome === 'simulado' ? 'simulada' : 'ativa') : 'desligada',
+        manutencao: env.MANUTENCAO === '1',
         limiteDiario: Number(env.LIMITE_DIARIO || 20), turnstile: !!env.TURNSTILE_SECRET,
         ...(vendaLigada(env) ? await infoVenda(req, env, deps) : { venda: false }),
       }, 200, corsHeaders(req, env));
@@ -420,6 +422,9 @@ async function route(req: Request, env: Env, deps: Deps = {}): Promise<Response>
 /** Limita rajadas antes de ler o corpo; limites financeiros usam o CofreDO. */
 export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   const path = new URL(req.url).pathname;
+  if (env.MANUTENCAO === '1' && path.startsWith('/api/') && req.method !== 'OPTIONS' && path !== '/api/saude') {
+    return secureResponse(json({ ok: false, codigo: 'manutencao', mensagem: 'Estamos atualizando o serviço. Tente novamente em alguns minutos.' }, 503, { ...corsHeaders(req, env), 'retry-after': '120' }));
+  }
   const leitura = path === '/api/ler';
   const acesso = path === '/api/acesso/codigo' || path === '/api/acesso/entrar';
   if (req.method === 'POST' && (leitura || acesso)) {

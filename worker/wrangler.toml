@@ -43,7 +43,7 @@ CREDITOS_PADRAO = "50"
 KIWIFY_PRODUTOS = ""
 LINK_COMPRA = "https://pay.kiwify.com.br/RGGDcqd"
 # Remetente do código de acesso (só se usar o Resend): "Certifica Lattes <acesso@seudominio.com.br>"
-EMAIL_REMETENTE = ""
+EMAIL_REMETENTE = "Certifica Lattes <login@acesso.certificaracademico.com.br>"
 
 # Contador de uso diário. Crie com: npx wrangler kv namespace create USO
 # e cole o id abaixo.
