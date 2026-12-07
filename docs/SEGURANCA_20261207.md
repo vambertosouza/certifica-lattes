@@ -38,3 +38,10 @@ Limites: os testes de armazenamento usam emulação. O `wrangler dev` falhou ao 
 8. Planejar corte controlado de escritas ao migrar do KV para CofreDO. Depois da migração, reverter para a versão antiga que só lê KV pode recuperar saldos desatualizados. A reversão deve preservar o cofre ou reconciliar os dados; não existe migração inversa automática neste patch.
 
 Produção: nenhuma implantação desta revisão foi realizada no momento deste registro. O widget e a configuração de teste, isoladamente, não comprovam a validação completa do fluxo.
+
+
+## Preparação da publicação remota
+
+PR de segurança: https://github.com/vambertosouza/certifica-lattes/pull/3. Código validado no commit `19488f81aca6ce806c937267410d46ee20cbe0ff`.
+
+A branch do Workers Builds de `certifica-lattes-teste` foi alterada para `seguranca/login-erros-limites-20261207`, mantendo o deploy com `wrangler.staging.toml` e os recursos próprios do teste. A variável pública de build e o segredo Turnstile foram salvos. Este registro aciona o build dessa branch; sua conclusão e o teste funcional devem ser conferidos antes de considerar a revisão implantada. O Worker público não foi alterado.
