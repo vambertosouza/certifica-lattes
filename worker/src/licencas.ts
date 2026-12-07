@@ -3,13 +3,13 @@
  *
  * - A Kiwify avisa cada compra, reembolso ou chargeback pelo webhook (POST /api/kiwify/webhook).
  * - Cada e-mail de comprador tem uma licença com créditos (1 crédito = 1 leitura por IA).
- * - A pessoa entra no app com o e-mail da compra (e, se configurado, um código enviado por e-mail)
+ * - A pessoa entra no app com o e-mail da compra (em produção, um código enviado por e-mail)
  *   e recebe um token de sessão, guardado no navegador.
  *
  * Chaves no KV (LICENCAS):
  *   lic:<hash do e-mail>      licença (JSON)
- *   sessao2:<hash do token>   e-mail da sessão (expira em 180 dias); as antigas "sessao:" não valem mais
- *   codigo:<hash do e-mail>   código de acesso pendente (expira em 15 min)
+ *   sessao3:<hash do token>   e-mail da sessão (expira em 7 dias); as antigas "sessao:" e "sessao2:" não valem mais
+ *   codigo:<hash do e-mail>   código de acesso pendente (expira em 5 min)
  *   envio:<hash do e-mail>    trava de reenvio do código (60 s)
  *   teste:<hash do IP>        leituras de teste usadas sem compra
  */
@@ -28,8 +28,8 @@ export interface Licenca {
   atualizada: string;
 }
 
-export const SESSAO_TTL = 60 * 60 * 24 * 180;
-const CODIGO_TTL = 60 * 15;
+export const SESSAO_TTL = 60 * 60 * 24 * 7;
+const CODIGO_TTL = 60 * 5;
 const CODIGO_TENTATIVAS = 5;
 
 export const normEmail = (e: unknown) => String(e ?? '').trim().toLowerCase();
@@ -73,15 +73,15 @@ function tokenAleatorio(): string {
 }
 export async function criarSessao(s: Store, email: string): Promise<string> {
   const token = tokenAleatorio();
-  await s.put(`sessao2:${await sha256(token)}`, normEmail(email), { expirationTtl: SESSAO_TTL });
+  await s.put(`sessao3:${await sha256(token)}`, normEmail(email), { expirationTtl: SESSAO_TTL });
   return token;
 }
 export async function emailDaSessao(s: Store, token: string): Promise<string | null> {
   if (!token || token.length > 100) return null;
-  return (await s.get(`sessao2:${await sha256(token)}`)) || null;
+  return (await s.get(`sessao3:${await sha256(token)}`)) || null;
 }
 export async function encerrarSessao(s: Store, token: string): Promise<void> {
-  const k = `sessao2:${await sha256(token)}`;
+  const k = `sessao3:${await sha256(token)}`;
   if (s.delete) await s.delete(k); else await s.put(k, '', { expirationTtl: 60 });
 }
 export function bearer(req: Request): string {
@@ -99,20 +99,20 @@ export async function podeEnviar(s: Store, email: string): Promise<boolean> {
 export async function gerarCodigo(s: Store, email: string): Promise<string> {
   const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
   const codigo = String(n).padStart(6, '0'), e = normEmail(email);
-  await s.put(`codigo:${await sha256(e)}`, JSON.stringify({ h: await sha256(`${codigo}|${e}`), t: 0 }), { expirationTtl: CODIGO_TTL });
+  await s.put(`codigo:${await sha256(e)}`, JSON.stringify({ h: await sha256(`${codigo}|${e}`), t: 0, ate: Date.now() + CODIGO_TTL * 1000 }), { expirationTtl: CODIGO_TTL });
   return codigo;
 }
 export async function conferirCodigo(s: Store, email: string, codigo: string): Promise<boolean> {
   const e = normEmail(email), k = `codigo:${await sha256(e)}`;
   const raw = await s.get(k); if (!raw) return false;
-  let reg: { h: string; t: number };
+  let reg: { h: string; t: number; ate: number };
   try { reg = JSON.parse(raw); } catch { return false; }
-  if (reg.t >= CODIGO_TENTATIVAS) return false;
+  if (!Number.isFinite(reg.ate) || reg.ate <= Date.now() || reg.t >= CODIGO_TENTATIVAS) return false;
   if (igual(reg.h, await sha256(`${String(codigo).trim()}|${e}`))) {
     if (s.delete) await s.delete(k); else await s.put(k, '{"h":"","t":99}', { expirationTtl: 60 });
     return true;
   }
-  reg.t++; await s.put(k, JSON.stringify(reg), { expirationTtl: CODIGO_TTL });
+  reg.t++; await s.put(k, JSON.stringify(reg), { expirationTtl: Math.max(60, Math.ceil((reg.ate - Date.now()) / 1000)) });
   return false;
 }
 
@@ -188,7 +188,7 @@ export async function enviarCodigoEmail(apiKey: string, remetente: string, para:
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         from: remetente, to: [para], subject: `Seu código do Certifica Lattes: ${codigo}`,
-        text: `Seu código de acesso ao Certifica Lattes é ${codigo}.\n\nEle vale por 15 minutos. Se você não pediu este código, ignore este e-mail.`,
+        text: `Seu código de acesso ao Certifica Lattes é ${codigo}.\n\nEle vale por 5 minutos. Se você não pediu este código, ignore este e-mail.`,
       }),
     });
     return r.ok;

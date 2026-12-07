@@ -148,10 +148,10 @@ describe('erros do provedor', () => {
   };
   it('chave recusada', async () => {
     const j = await caso(new ProviderError('x', 401, 'authentication_error', 'invalid x-api-key'));
-    expect(j.codigo).toBe('chave_invalida'); expect(j.detalhe).toBe('Anthropic 401 authentication_error');
+    expect(j.codigo).toBe('provedor'); expect(j.detalhe).toBeUndefined(); expect(j.ocorrencia).toBeTruthy();
   });
-  it('sem crédito', async () => expect((await caso(new ProviderError('x', 400, 'invalid_request_error', 'Your credit balance is too low'))).codigo).toBe('sem_credito'));
-  it('sobrecarga', async () => expect((await caso(new ProviderError('x', 529, 'overloaded_error'))).codigo).toBe('provedor_ocupado'));
+  it('sem crédito', async () => expect((await caso(new ProviderError('x', 400, 'invalid_request_error', 'Your credit balance is too low'))).codigo).toBe('provedor'));
+  it('sobrecarga', async () => expect((await caso(new ProviderError('x', 529, 'overloaded_error'))).codigo).toBe('provedor'));
   it('modelo padrão indisponível cai no repasse', async () => {
     const p = fake({ haiku: new ProviderError('x', 404, 'not_found_error'), sonnet: boa });
     const j: any = await (await handle(post(pedido), env, { provider: p, counter: new MemoryCounter() })).json();

@@ -5,12 +5,14 @@
  * Em produção cada chave (um comprador ou um visitante) é um Durable Object. O que já existia no KV
  * LICENCAS é lido de lá até a primeira escrita; depois vale o que está no Durable Object.
  */
+import { reserve, type LimitResult } from './limits';
 import {
   type Store, type Licenca, type ResultadoWebhook, aplicarEventoKiwify, conferirCodigo, gerarCodigo, getLic,
   novaLic, podeEnviar, putLic, saldo, testeAjustar, testeUsados,
 } from './licencas';
 
 export type Op =
+  | { tipo: 'reservarLimite'; pessoa: string; limitePessoa: number; limiteGlobal: number }
   | { tipo: 'ler'; email: string }
   | { tipo: 'debitar'; email: string }
   | { tipo: 'devolver'; email: string }
@@ -25,6 +27,7 @@ export type Op =
 export type Debito = { ok: true; restantes: number } | { ok: false; erro: 'sessao' | 'licenca_bloqueada' | 'sem_creditos' };
 
 export interface Resultados {
+  reservarLimite: LimitResult;
   ler: Licenca | null;
   debitar: Debito;
   devolver: null;
@@ -44,6 +47,11 @@ const ENVIOS_DIA = 5;
 
 export async function aplicarOp(s: Store, op: Op, now = new Date()): Promise<unknown> {
   switch (op.tipo) {
+    case 'reservarLimite': {
+      if (![op.limitePessoa, op.limiteGlobal].every(n => Number.isSafeInteger(n) && n >= 0))
+        return { ok: false, motivo: 'global', restantes: 0 } satisfies LimitResult;
+      return reserve(s, op.pessoa, op.limitePessoa, op.limiteGlobal, now);
+    }
     case 'ler': return getLic(s, op.email);
     case 'debitar': {
       const l = await getLic(s, op.email);

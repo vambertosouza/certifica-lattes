@@ -9,13 +9,28 @@ workers_dev = true
 directory = "../app/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = true
+
+[version_metadata]
+binding = "VERSAO_PUBLICADA"
 
 [observability]
 enabled = true
 
+[[ratelimits]]
+name = "LEITURA_RATE_LIMIT"
+namespace_id = "1007"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "ACESSO_RATE_LIMIT"
+namespace_id = "1008"
+simple = { limit = 5, period = 60 }
+
 [vars]
+EXIGIR_RATE_LIMIT = "1"
 PROVEDOR = "anthropic"
+EXIGIR_TURNSTILE = "1"
 MODELO_PADRAO = "claude-haiku-5-5"
 MODELO_REPASSE = "claude-sonnet-5-5"
 LIMITE_DIARIO = "20"
@@ -28,7 +43,7 @@ CREDITOS_PADRAO = "50"
 KIWIFY_PRODUTOS = ""
 LINK_COMPRA = "https://pay.kiwify.com.br/RGGDcqd"
 # Remetente do código de acesso (só se usar o Resend): "Certifica Lattes <acesso@seudominio.com.br>"
-EMAIL_REMETENTE = ""
+EMAIL_REMETENTE = "Certifica Lattes <login@acesso.certificaracademico.com.br>"
 
 # Contador de uso diário. Crie com: npx wrangler kv namespace create USO
 # e cole o id abaixo.
@@ -54,7 +69,7 @@ new_sqlite_classes = ["CofreDO"]
 # Segredos (nunca neste arquivo). Configure com:
 #   npx wrangler secret put ANTHROPIC_API_KEY
 #   npx wrangler secret put SAL_IP
-#   npx wrangler secret put TURNSTILE_SECRET   (opcional)
+#   npx wrangler secret put TURNSTILE_SECRET   (obrigatório em produção)
 #   npx wrangler secret put KIWIFY_TOKEN       (token do webhook na Kiwify)
 #   npx wrangler secret put ADMIN_TOKEN        (texto longo aleatório, para dar créditos manualmente)
 #   npx wrangler secret put RESEND_API_KEY     (obrigatório para entrar na conta, com EMAIL_REMETENTE)
