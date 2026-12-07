@@ -8,13 +8,28 @@ workers_dev = true
 directory = "../app/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = true
+
+[version_metadata]
+binding = "VERSAO_PUBLICADA"
 
 [observability]
 enabled = true
 
+[[ratelimits]]
+name = "LEITURA_RATE_LIMIT"
+namespace_id = "2007"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "ACESSO_RATE_LIMIT"
+namespace_id = "2008"
+simple = { limit = 5, period = 60 }
+
 [vars]
+EXIGIR_RATE_LIMIT = "1"
 PROVEDOR = "simulado"
+EXIGIR_TURNSTILE = "1"
 VENDA = "1"
 LEITURAS_TESTE = "3"
 CREDITOS_PADRAO = "5"

@@ -19,7 +19,7 @@ export async function getTurnstileToken(): Promise<string | undefined> {
   document.body.appendChild(box);
   try {
     return await new Promise<string>((res, rej) => {
-      ts.render(box, { sitekey: SITEKEY, appearance: 'interaction-only', callback: res, 'error-callback': () => rej(new Error('verificação falhou')) });
+      ts.render(box, { sitekey: SITEKEY, action: 'ler', appearance: 'interaction-only', callback: res, 'error-callback': () => rej(new Error('verificação falhou')) });
     });
   } finally { setTimeout(() => box.remove(), 500); }
 }

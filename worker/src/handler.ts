@@ -11,7 +11,8 @@ import type { AIProvider, ReadInput } from './providers/types';
 import { ProviderError } from './providers/types';
 import { AnthropicProvider } from './providers/anthropic';
 import { SimulatedProvider } from './providers/simulated';
-import { type Counter, MemoryCounter, personKey, reserve } from './limits';
+import { type Counter, MemoryCounter, personKey, today, type LimitResult } from './limits';
+import { limitedText, secureResponse, type RateLimiter } from './security';
 import {
   type Store, type Licenca, bearer, criarSessao, emailDaSessao, encerrarSessao,
   enviarCodigoEmail, hmacSha1Hex, igual, normEmail, saldo, sha256, validEmail,
@@ -30,6 +31,13 @@ export interface Env {
   LIMITE_GLOBAL_DIARIO?: string;
   SAL_IP?: string;
   TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
+  EXIGIR_TURNSTILE?: string;
+  EXIGIR_RATE_LIMIT?: string;
+  LEITURA_RATE_LIMIT?: RateLimiter;
+  ACESSO_RATE_LIMIT?: RateLimiter;
+  BUILD_ID?: string;
+  VERSAO_PUBLICADA?: { id: string };
   /** Origens extras autorizadas (separadas por vírgula), quando o app roda em outro domínio. */
   ORIGENS?: string;
   /* ---- Venda pela Kiwify ---- */
@@ -64,7 +72,6 @@ export const VERSAO_WORKER = '2.0.0-alpha.1';
 export const MAX_BODY = 15 * 1024 * 1024;
 export const MAX_IMG_B64 = 3 * 1024 * 1024;
 const INSTRUCTIONS = buildInstructions(DEFAULT_RULESET.regras);
-const memCounter = new MemoryCounter();
 const memLicencas = new MemoryCounter();
 
 const vendaLigada = (env: Env) => env.VENDA === '1';
@@ -83,6 +90,8 @@ const chaveLic = async (email: string) => `lic:${await sha256(normEmail(email))}
 const chaveTeste = (pessoa: string) => `teste:${pessoa}`;
 
 const MSG: Record<string, [number, string]> = {
+  indisponivel: [503, 'O serviço está temporariamente indisponível. Tente novamente mais tarde.'],
+  frequencia: [429, 'Muitos pedidos. Aguarde um minuto e tente de novo.'],
   metodo: [405, 'Use POST.'],
   invalido: [400, 'O pedido veio em formato inesperado.'],
   grande: [413, 'O documento é grande demais. Envie no máximo 5 páginas como imagem.'],
@@ -119,9 +128,9 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
 const json = (body: unknown, status: number, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 
-const erro = (codigo: string, extra: Record<string, string> = {}, detalhe?: string) => {
+const erro = (codigo: string, extra: Record<string, string> = {}) => {
   const [status, mensagem] = MSG[codigo] || [500, 'Erro inesperado.'];
-  return json({ ok: false, codigo, mensagem, ...(detalhe ? { detalhe } : {}) } satisfies LerErro, status, extra);
+  return json({ ok: false, codigo, mensagem } satisfies LerErro, status, extra);
 };
 
 /** Traduz a falha do provedor num código que diz ao usuário o que fazer. */
@@ -166,12 +175,15 @@ export function validate(body: unknown): { erro: string } | { req: LerRequest; i
   return { req: { imagens, paginas: pags, totalPaginas: total, textoDeOCR: !!b.textoDeOCR, turnstile: typeof b.turnstile === 'string' ? b.turnstile : undefined }, images };
 }
 
-async function verifyTurnstile(secret: string, token: string | undefined, ip: string, fetchImpl: typeof fetch): Promise<boolean> {
-  if (!token) return false;
-  const form = new FormData(); form.append('secret', secret); form.append('response', token); if (ip) form.append('remoteip', ip);
+async function verifyTurnstile(req: Request, env: Env, token: string | undefined, ip: string, fetchImpl: typeof fetch): Promise<boolean> {
+  if (!token || token.length > 2048 || !env.TURNSTILE_SECRET) return false;
+  const form = new FormData(); form.append('secret', env.TURNSTILE_SECRET); form.append('response', token); if (ip) form.append('remoteip', ip);
+  const hosts = (env.TURNSTILE_HOSTNAMES || new URL(req.url).hostname).split(',').map(h => h.trim()).filter(Boolean);
   try {
-    const r = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
-    return !!((await r.json()) as { success?: boolean }).success;
+    const r = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) return false;
+    const result = await r.json() as { success?: boolean; hostname?: string; action?: string };
+    return result.success === true && hosts.includes(result.hostname || '') && result.action === 'ler';
   } catch { return false; }
 }
 
@@ -191,31 +203,40 @@ export async function handleLer(req: Request, env: Env, deps: Deps = {}): Promis
   if (len > MAX_BODY) return erro('grande', cors);
   let raw: unknown;
   try {
-    const text = await req.text();
-    if (text.length > MAX_BODY) return erro('grande', cors);
-    raw = JSON.parse(text);
-  } catch { return erro('invalido', cors); }
+    raw = JSON.parse(await limitedText(req, MAX_BODY));
+  } catch (e) { return erro((e as Error).message === 'grande' ? 'grande' : 'invalido', cors); }
   const v = validate(raw);
   if ('erro' in v) return erro(v.erro, cors);
 
   const ip = req.headers.get('cf-connecting-ip') || '';
   const fetchImpl = deps.fetchImpl || fetch;
-  if (env.TURNSTILE_SECRET && !(await verifyTurnstile(env.TURNSTILE_SECRET, v.req.turnstile, ip, fetchImpl))) return erro('verificacao', cors);
+  if (env.EXIGIR_TURNSTILE === '1' && !env.TURNSTILE_SECRET) return erro('nao_configurado', cors);
+  if (env.TURNSTILE_SECRET && !(await verifyTurnstile(req, env, v.req.turnstile, ip, fetchImpl))) return erro('verificacao', cors);
 
   const provider = providerFor(env, deps);
   if (!provider) return erro('nao_configurado', cors);
 
-  const counter = deps.counter || env.USO || memCounter;
   const pessoa = await personKey(ip || 'sem-ip', env.SAL_IP || 'dev');
-  const lic = vendaLigada(env) ? await reservarCredito(req, env, deps, counter, pessoa) : null;
+  const lic = vendaLigada(env) ? await reservarCredito(req, env, deps, pessoa) : null;
   if (lic && 'erro' in lic) return erro(lic.erro, cors);
-  let restantes: number;
-  if (lic) restantes = lic.restantes;
-  else {
-    const lim = await reserve(counter, pessoa, Number(env.LIMITE_DIARIO || 20), Number(env.LIMITE_GLOBAL_DIARIO || 500), deps.now);
-    if (!lim.ok) return erro(lim.motivo === 'global' ? 'limite_global' : 'limite_pessoa', cors);
-    restantes = lim.restantes;
+  const quota = deps.counter ? cofreLocal(deps.counter, deps.now) : cofreOf(env, deps);
+  if (!quota) { if (lic) await lic.devolver(); return erro('nao_configurado', cors); }
+  let lim: LimitResult;
+  try {
+    lim = await quota(`cota:${today(deps.now)}`, {
+      tipo: 'reservarLimite', pessoa,
+      limitePessoa: lic?.plano === 'pago' ? Number.MAX_SAFE_INTEGER : Number(env.LIMITE_DIARIO || 20),
+      limiteGlobal: Number(env.LIMITE_GLOBAL_DIARIO || 500),
+    });
+  } catch {
+    if (lic) await lic.devolver();
+    return erro('indisponivel', cors);
   }
+  if (!lim.ok) {
+    if (lic) await lic.devolver();
+    return erro(lim.motivo === 'global' ? 'limite_global' : 'limite_pessoa', cors);
+  }
+  const restantes = lic ? lic.restantes : lim.restantes;
   /** Devolve o crédito (ou a leitura de teste) quando a leitura falha: a pessoa não paga pelo erro. */
   const devolver = async () => { if (lic) await lic.devolver().catch(() => {}); };
 
@@ -249,10 +270,10 @@ export async function handleLer(req: Request, env: Env, deps: Deps = {}): Promis
   } catch (e) {
     const codigo = codigoDoProvedor(e);
     const pe = e instanceof ProviderError ? e : null;
-    const detalhe = pe ? (pe.httpStatus ? `Anthropic ${pe.httpStatus} ${pe.tipo}${pe.httpStatus === 400 && pe.detalhe ? `: ${pe.detalhe}` : ''}` : `falha de rede: ${pe.detalhe}`) : `erro interno: ${String((e as Error)?.message || e).slice(0, 120)}`;
-    logLeitura({ ok: false, codigo, modelo, ms: Date.now() - t0, imagens: v.images.length, paginas: v.req.totalPaginas, tokens_entrada: tin, tokens_saida: tout, provedor_status: pe?.httpStatus ?? null, provedor_tipo: pe?.tipo ?? '', provedor_msg: pe?.detalhe ?? String((e as Error)?.message || e).slice(0, 160) });
+    const ocorrencia = crypto.randomUUID();
+    logLeitura({ ok: false, ocorrencia, codigo, modelo, ms: Date.now() - t0, imagens: v.images.length, paginas: v.req.totalPaginas, tokens_entrada: tin, tokens_saida: tout, provedor_status: pe?.httpStatus ?? null });
     await devolver();
-    return erro(codigo, cors, detalhe);
+    return json({ ok: false, codigo: 'provedor', mensagem: 'A leitura automática está temporariamente indisponível. Tente novamente mais tarde.', ocorrencia }, 502, cors);
   }
   if (!resultado) {
     logLeitura({ ok: false, codigo: 'resposta_invalida', modelo, ms: Date.now() - t0, tokens_entrada: tin, tokens_saida: tout });
@@ -270,7 +291,7 @@ export async function handleLer(req: Request, env: Env, deps: Deps = {}): Promis
 type Reserva = { plano: 'pago' | 'teste'; restantes: number; devolver: () => Promise<void> };
 
 /** Com a venda ligada: usa 1 crédito da licença (com sessão) ou 1 leitura de teste (sem sessão). */
-async function reservarCredito(req: Request, env: Env, deps: Deps, counter: Counter, pessoa: string): Promise<Reserva | { erro: string }> {
+async function reservarCredito(req: Request, env: Env, deps: Deps, pessoa: string): Promise<Reserva | { erro: string }> {
   const s = storeOf(env, deps), cofre = cofreOf(env, deps), token = bearer(req);
   if (!s || !cofre) return { erro: 'nao_configurado' };
   if (token) {
@@ -285,23 +306,19 @@ async function reservarCredito(req: Request, env: Env, deps: Deps, counter: Coun
   const t = await cofre(chave, { tipo: 'testeReservar', pessoa, limite: leiturasTeste(env) });
   if (!t.ok) return { erro: 'teste_esgotado' };
   const devolver = async () => { await cofre(chave, { tipo: 'testeDevolver', pessoa }); };
-  // o limite global do dia continua valendo para as leituras de teste (proteção de custo)
-  const lim = await reserve(counter, 'teste', Number.MAX_SAFE_INTEGER, Number(env.LIMITE_GLOBAL_DIARIO || 500), deps.now);
-  if (!lim.ok) { await devolver(); return { erro: 'limite_global' }; }
   return { plano: 'teste', restantes: t.restantes, devolver };
 }
 
 async function lerJSON(req: Request, max = 64 * 1024): Promise<any> {
-  const t = await req.text(); if (t.length > max) throw new Error('grande');
-  return JSON.parse(t);
+  return JSON.parse(await limitedText(req, max));
 }
 
 /** POST /api/kiwify/webhook?signature=<HMAC-SHA1 do corpo com o token do webhook> */
 export async function handleKiwify(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   if (req.method !== 'POST') return erro('metodo');
   if (!env.KIWIFY_TOKEN) return erro('nao_configurado');
-  const raw = await req.text();
-  if (raw.length > 256 * 1024) return erro('grande');
+  let raw: string;
+  try { raw = await limitedText(req, 256 * 1024); } catch { return erro('grande'); }
   const assinatura = (new URL(req.url).searchParams.get('signature') || '').toLowerCase();
   if (!assinatura || !igual(assinatura, await hmacSha1Hex(env.KIWIFY_TOKEN, raw))) return erro('assinatura');
   let p: unknown;
@@ -377,14 +394,14 @@ async function infoVenda(req: Request, env: Env, deps: Deps) {
   };
 }
 
-export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
+async function route(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname.startsWith('/api/')) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(req, env) });
     if (url.pathname === '/api/saude' && req.method === 'GET') {
       const provider = providerFor(env, deps);
       return json({
-        ok: true, versao: VERSAO_WORKER, versaoRegras: DEFAULT_RULESET.versao,
+        ok: true, build: env.BUILD_ID || env.VERSAO_PUBLICADA?.id || 'desenvolvimento', versao: VERSAO_WORKER, versaoRegras: DEFAULT_RULESET.versao,
         leitura: provider ? (provider.nome === 'simulado' ? 'simulada' : 'ativa') : 'desligada',
         limiteDiario: Number(env.LIMITE_DIARIO || 20), turnstile: !!env.TURNSTILE_SECRET,
         ...(vendaLigada(env) ? await infoVenda(req, env, deps) : { venda: false }),
@@ -400,3 +417,23 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
   return new Response('Certifica Lattes: serviço de leitura.', { status: 200 });
 }
 
+/** Limita rajadas antes de ler o corpo; limites financeiros usam o CofreDO. */
+export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
+  const path = new URL(req.url).pathname;
+  const leitura = path === '/api/ler';
+  const acesso = path === '/api/acesso/codigo' || path === '/api/acesso/entrar';
+  if (req.method === 'POST' && (leitura || acesso)) {
+    const limiter = leitura ? env.LEITURA_RATE_LIMIT : env.ACESSO_RATE_LIMIT;
+    if (!limiter && env.EXIGIR_RATE_LIMIT === '1') return secureResponse(erro('nao_configurado', corsHeaders(req, env)));
+    if (limiter) {
+      // A conta é estável entre sessões. Para anônimos, IP pseudonimizado é a contenção inicial.
+      const session = leitura && storeOf(env, deps);
+      const email = session ? await emailDaSessao(session, bearer(req)) : null;
+      const key = await personKey(email || req.headers.get('cf-connecting-ip') || 'sem-ip', env.SAL_IP || 'dev');
+      let allowed = false;
+      try { allowed = (await limiter.limit({ key: `${path}:${key}` })).success; } catch { /* falha fechada */ }
+      if (!allowed) return secureResponse(erro('frequencia', { ...corsHeaders(req, env), 'retry-after': '60' }));
+    }
+  }
+  return secureResponse(await route(req, env, deps));
+}
