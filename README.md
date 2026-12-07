@@ -8,7 +8,7 @@ Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
 © 2026 Vamberto Oliveira de Souza. Todos os direitos reservados. Preenchimento manual gratuito; leitura por IA com teste e créditos pagos. É proibido copiar,
 modificar ou redistribuir este código sem autorização do autor.
 
-Versão: **2.0.0-alpha.1** · Base de regras: **2.0.0**
+Versão: **2.0.0-alpha.1-previa1** · Base de regras: **2.0.0**
 
 ## Como o projeto está organizado
 

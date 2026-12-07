@@ -55,7 +55,7 @@ export interface Env {
 
 export interface Deps { provider?: AIProvider; counter?: Counter; licencas?: Store; now?: Date; fetchImpl?: typeof fetch }
 
-export const VERSAO_WORKER = '2.0.0-alpha.1';
+export const VERSAO_WORKER = '2.0.0-alpha.1-previa1';
 export const MAX_BODY = 15 * 1024 * 1024;
 export const MAX_IMG_B64 = 3 * 1024 * 1024;
 const INSTRUCTIONS = buildInstructions(DEFAULT_RULESET.regras);

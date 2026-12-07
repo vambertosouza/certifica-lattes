@@ -55,3 +55,7 @@ O manifesto de registro antigo e a documentação de INPI mantidos no repositór
 ## Pendências antes de liberar as correções
 
 Exigir autenticação por código sem fallback inseguro por e-mail; tornar os débitos de créditos atômicos; revisar teste grátis e textos comerciais/privacidade; validar PDF, OCR, Turnstile e cabeçalhos no navegador em ambiente de teste. O PR permanece rascunho e nenhuma publicação de produção foi realizada nesta recuperação.
+
+## 2.0.0-alpha.1-previa1: só a pré-visualização de links (07/12/2026)
+
+Branch `previa-de-links-sobre-producao-20261207`, a partir do commit `cbb0b50`, que ainda não tem login por código obrigatório nem o cofre (`COFRE`), como a publicação observada na Cloudflare (bindings: KV `LICENCAS` e `USO`). Única mudança funcional: tags Open Graph/Twitter Card em `app/index.html` e `app/public/og-image.png`. A equivalência integral com produção não foi comprovada.
