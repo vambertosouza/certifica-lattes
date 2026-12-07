@@ -1,1 +1,1 @@
-{ "name": "@cl/shared", "version": "2.0.0-alpha.1", "private": true, "type": "module", "main": "src/index.ts", "types": "src/index.ts" }
+{ "name": "@cl/shared", "version": "2.0.0-alpha.2", "private": true, "type": "module", "main": "src/index.ts", "types": "src/index.ts" }

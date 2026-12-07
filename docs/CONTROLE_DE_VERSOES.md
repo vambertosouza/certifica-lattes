@@ -65,3 +65,7 @@ Antes de publicar, configurar e testar Resend, validar migração e concorrênci
 A preparação do Worker certifica-lattes-teste está descrita em [Ambiente de teste](AMBIENTE_DE_TESTE.md), usando configuração própria sem IDs de KV de produção. A preparação não significa que os testes no Cloudflare foram concluídos.
 
 O ambiente simulado foi implantado e aberto no navegador. O domínio Resend está pending; a inclusão dos registros está bloqueada pela transição do Registro.br. Os IDs da primeira implantação e o ponto de retomada estão em AMBIENTE_DE_TESTE.md. Não confundir esta publicação de teste com atualização de produção.
+
+## 2.0.0-alpha.2: pré-visualização de links (07/12/2026)
+
+Branch `previa-de-links-20261207`, criado a partir de `recuperacao-versao-paga-correcoes-20261205`. Única mudança funcional: tags Open Graph e Twitter Card no `app/index.html` e a imagem `app/public/og-image.png` (1200x630), para que links compartilhados (LinkedIn, WhatsApp etc.) mostrem imagem. Não altera Worker, licenças, créditos nem login; só o número em `VERSAO_WORKER` e nos pacotes. Validação local: `verify:version`, `typecheck`, 92 testes e `build` aprovados. Não implantado. Depois do deploy, registrar SHA e ID da implantação aqui e atualizar o cache do LinkedIn pelo Post Inspector.
