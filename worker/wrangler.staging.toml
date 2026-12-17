@@ -28,17 +28,20 @@ simple = { limit = 5, period = 60 }
 
 [vars]
 EXIGIR_RATE_LIMIT = "1"
-PROVEDOR = "simulado"
+# Leitura real (custa dinheiro): exige o segredo ANTHROPIC_API_KEY neste Worker de teste.
+PROVEDOR = "anthropic"
+MODELO_PADRAO = "claude-haiku-5-5"
+MODELO_REPASSE = "claude-sonnet-5-5"
 EXIGIR_TURNSTILE = "1"
 VENDA = "1"
 LEITURAS_TESTE = "3"
 CREDITOS_PADRAO = "5"
 LIMITE_DIARIO = "20"
-LIMITE_GLOBAL_DIARIO = "100"
+LIMITE_GLOBAL_DIARIO = "30"
 LINK_COMPRA = ""
 KIWIFY_PRODUTOS = ""
 EMAIL_REMETENTE = "Certifica Lattes <login@acesso.certificaracademico.com.br>"
-# Segredos próprios do teste: SAL_IP, ADMIN_TOKEN e KIWIFY_TOKEN.
+# Segredos próprios do teste: ANTHROPIC_API_KEY, TURNSTILE_SECRET, SAL_IP, ADMIN_TOKEN e KIWIFY_TOKEN.
 # Para validar login real: RESEND_API_KEY e EMAIL_REMETENTE verificado.
 # Não habilitar ACESSO_SEM_CODIGO: esta implantação deve testar o login por código.
 
