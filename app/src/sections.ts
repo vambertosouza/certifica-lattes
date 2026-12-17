@@ -55,7 +55,7 @@ function renderApoio() {
   };
   $('#apoioCards').innerHTML = `
     <div class="grid3">
-      <div class="panel stack"><h3>Use de graça</h3><p class="small muted">Leitura no aparelho, diagnóstico e currículo sem cadastro e sem limite. Só a leitura com IA, opcional, usa créditos.</p></div>
+      <div class="panel stack"><h3>Créditos</h3><p class="small muted">A leitura com IA é paga com créditos, com 3 leituras grátis para testar. A leitura no aparelho, o diagnóstico e o currículo não usam créditos.</p></div>
       <div class="panel stack"><h3>Apoie o projeto</h3><p class="small muted">Pix voluntário, com valor livre e sem contrapartida.</p>
         ${pix ? `<div data-copyrow class="row"><input type="text" readonly value="${esc(pix.chave)}" aria-label="Chave Pix"><button class="btn sm" data-act="copy">Copiar chave</button></div><p class="small">Titular: ${esc(pix.titular)}${pix.valorSugerido ? ` · Sugestão: ${esc(pix.valorSugerido)}` : ''}</p><p class="small muted">${esc(pix.avisoFiscal)}</p>`
         : '<div class="notice"><p class="small">Pix <b>em definição</b>. Nenhuma chave está publicada.</p></div>'}</div>
@@ -224,7 +224,7 @@ export function afterGuide(name: string, blob: Blob) {
 }
 export function renderShare() {
   const el = document.getElementById('share'); if (!el || !lastGuide) return;
-  const text = `Atualizei meu Currículo Lattes com o CertificaR Acadêmico: ele lê os certificados, sugere a seção e monta o passo a passo do cadastro. Gratuito.\n\n${location.origin}`;
+  const text = `Atualizei meu Currículo Lattes com o CertificaR Acadêmico: ele lê os certificados, sugere a seção e monta o passo a passo do cadastro.\n\n${location.origin}`;
   el.innerHTML = `<div class="panel stack"><h3>Guia baixado</h3><div class="row">
     <button class="btn" data-act="share-mail">Enviar o guia por e-mail</button>
     <a class="btn primary" target="_blank" rel="noopener" href="https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}">Publicar no LinkedIn</a></div>
