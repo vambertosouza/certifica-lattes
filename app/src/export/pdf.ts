@@ -16,7 +16,7 @@ export function buildPDF(model: GuideEntry[]): Blob {
   const table=(head,body,widths)=>{ autoTable(doc, {startY:y, head:[head], body:body.map(r=>r.map(pdfSafe)), margin:{left:M,right:M}, styles:{font:'helvetica',fontSize:9,cellPadding:2,textColor:INK,lineColor:[212,223,235],lineWidth:.2,overflow:'linebreak'}, headStyles:{fillColor:[234,241,248],textColor:GRAY,fontStyle:'bold'}, columnStyles:widths, theme:'grid'}); y=doc.lastAutoTable.finalY+4; };
   // capa
   doc.setFillColor(...BLUE); doc.rect(0,0,W,6,'F'); doc.setFillColor(...GREEN); doc.rect(0,6,W,1.5,'F');
-  y=22; para(`Certifica Lattes v${APP_VERSION} · desenvolvido por Vamberto Oliveira de Souza`,{size:10,color:GREEN,style:'bold',gap:1}); para(model.length>1?'Guia consolidado de cadastro no Currículo Lattes':'Guia de cadastro no Currículo Lattes',{size:20,style:'bold',gap:2});
+  y=22; para(`CertificaR Acadêmico v${APP_VERSION} · desenvolvido por Vamberto Oliveira de Souza`,{size:10,color:GREEN,style:'bold',gap:1}); para(model.length>1?'Guia consolidado de cadastro no Currículo Lattes':'Guia de cadastro no Currículo Lattes',{size:20,style:'bold',gap:2});
   para(`Gerado em ${gen}. ${model.length} certificado(s).`,{size:10,color:GRAY,gap:3}); para(AVISO,{size:9,color:GRAY,gap:1.5}); para(AVISO_INDEPENDENTE,{size:9,color:GRAY,gap:4});
   if (model.some(m=>m.demo)) para('Atenção: este guia contém exemplos fictícios da demonstração do app.',{size:9.5,color:[143,84,0],style:'bold',gap:4});
   const idxY=y; const starts=[];
@@ -41,6 +41,6 @@ export function buildPDF(model: GuideEntry[]): Blob {
     model.forEach((m,i)=>{ doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...BLUE); const t=pdfSafe(`${i+1}. ${m.titulo}`).slice(0,90); doc.textWithLink(t, M, yy, {pageNumber:starts[i]}); doc.setTextColor(...GRAY); doc.text(`p. ${starts[i]}`, W-M, yy, {align:'right'}); yy+=6; });
   }
   const n=doc.getNumberOfPages();
-  for (let p=1;p<=n;p++){ doc.setPage(p); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...GRAY); doc.text(pdfSafe(`Certifica Lattes v${APP_VERSION}, desenvolvido por Vamberto Oliveira de Souza · gerado em ${gen}`), M, 290); doc.text(`Página ${p} de ${n}`, W-M, 290, {align:'right'}); }
+  for (let p=1;p<=n;p++){ doc.setPage(p); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...GRAY); doc.text(pdfSafe(`CertificaR Acadêmico v${APP_VERSION}, desenvolvido por Vamberto Oliveira de Souza · gerado em ${gen}`), M, 290); doc.text(`Página ${p} de ${n}`, W-M, 290, {align:'right'}); }
   return doc.output('blob');
 }
