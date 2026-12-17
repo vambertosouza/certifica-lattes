@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { handle, type Env } from '../src/handler';
 import { MemoryCounter } from '../src/limits';
-import { hmacSha1Hex, getLic } from '../src/licencas';
+import { hmacSha1Hex, getLic, sha256 } from '../src/licencas';
 import type { AIProvider } from '../src/providers/types';
 
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/';
@@ -17,7 +17,7 @@ const TOKEN = 'tok-kiwify';
 const env: Env = {
   MODELO_PADRAO: 'haiku', MODELO_REPASSE: 'haiku', SAL_IP: 's', LIMITE_GLOBAL_DIARIO: '100',
   VENDA: '1', KIWIFY_TOKEN: TOKEN, CREDITOS_PADRAO: '2', KIWIFY_PRODUTOS: '{"prod-50": 50}', LEITURAS_TESTE: '1',
-  LINK_COMPRA: 'https://pay.kiwify.com.br/abc', ADMIN_TOKEN: 'adm',
+  LINK_COMPRA: 'https://pay.kiwify.com.br/abc', ADMIN_TOKEN: 'adm', PROVEDOR: 'simulado', ACESSO_SEM_CODIGO: '1',
 };
 
 function ctx(extra: Partial<Parameters<typeof handle>[2]> = {}) {
@@ -134,7 +134,7 @@ describe('acesso', () => {
   it('com e-mail configurado, exige o código enviado e mostra o saldo', async () => {
     let enviado = '';
     const fetchImpl = vi.fn(async (_u: string, init: RequestInit) => { enviado = String(init.body); return new Response('{}'); }) as unknown as typeof fetch;
-    const e2 = { ...env, RESEND_API_KEY: 'k', EMAIL_REMETENTE: 'Certifica Lattes <oi@exemplo.com>' };
+    const e2 = { ...env, ACESSO_SEM_CODIGO: '', RESEND_API_KEY: 'k', EMAIL_REMETENTE: 'Certifica Lattes <oi@exemplo.com>' };
     const d = ctx({ fetchImpl });
     await webhook(compra('p1'), d);
     const r = await handle(post('/api/acesso/codigo', { email: 'ana@exemplo.com' }), e2, d);
@@ -151,7 +151,7 @@ describe('acesso', () => {
 
   it('não revela se o e-mail comprou', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}')) as unknown as typeof fetch;
-    const e2 = { ...env, RESEND_API_KEY: 'k', EMAIL_REMETENTE: 'x@exemplo.com' };
+    const e2 = { ...env, ACESSO_SEM_CODIGO: '', RESEND_API_KEY: 'k', EMAIL_REMETENTE: 'x@exemplo.com' };
     const r: any = await (await handle(post('/api/acesso/codigo', { email: 'ninguem@exemplo.com' }), e2, ctx({ fetchImpl }))).json();
     expect(r.ok).toBe(true); expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -170,8 +170,55 @@ describe('configuração', () => {
   it('sem o KV LICENCAS em produção, recusa o webhook e a leitura em vez de perder créditos', async () => {
     const d = { provider: provedor(), counter: new MemoryCounter() };
     const raw = JSON.stringify(compra('p1'));
-    const r = await handle(new Request(`https://app.test/api/kiwify/webhook?signature=${await hmacSha1Hex(TOKEN, raw)}`, { method: 'POST', body: raw }), env, d);
+    const r = await handle(new Request(`https://app.test/api/kiwify/webhook?signature=${await hmacSha1Hex(TOKEN, raw)}`, { method: 'POST', body: raw }), { ...env, PROVEDOR: 'anthropic' }, d);
     expect(r.status).toBe(503);
-    expect((await handle(post('/api/ler', pedido), env, d)).status).toBe(503);
+    expect((await handle(post('/api/ler', pedido), { ...env, PROVEDOR: 'anthropic' }, d)).status).toBe(503);
+  });
+});
+
+describe('concorrência e segurança', () => {
+  const codigos = async (rs: Promise<Response>[]) => (await Promise.all(rs)).map(r => r.status);
+
+  it('pedidos simultâneos não gastam mais que o saldo', async () => {
+    const d = ctx();
+    await webhook(compra('p1'), d);
+    const s = await entrar(d);
+    const st = await codigos(Array.from({ length: 10 }, () => ler(d, s.token)));
+    expect(st.filter(x => x === 200)).toHaveLength(2);
+    expect((await getLic(d.licencas, 'ana@exemplo.com'))!.usados).toBe(2);
+  });
+
+  it('pedidos simultâneos não passam do teste grátis', async () => {
+    const d = ctx();
+    const st = await codigos(Array.from({ length: 10 }, () => ler(d)));
+    expect(st.filter(x => x === 200)).toHaveLength(1);
+  });
+
+  it('sem envio de e-mail configurado, não deixa entrar só com o e-mail', async () => {
+    const d = ctx();
+    await webhook(compra('p1'), d);
+    const r = await handle(post('/api/acesso/entrar', { email: 'ana@exemplo.com' }), { ...env, ACESSO_SEM_CODIGO: '' }, d);
+    expect(r.status).toBe(503);
+    expect(((await r.json()) as any).token).toBeUndefined();
+  });
+
+  it('limita a 5 códigos por e-mail em 24 h', async () => {
+    const fetchImpl = vi.fn(async () => new Response('{}')) as unknown as typeof fetch;
+    const e2 = { ...env, ACESSO_SEM_CODIGO: '', RESEND_API_KEY: 'k', EMAIL_REMETENTE: 'x@exemplo.com' };
+    const d = ctx({ fetchImpl });
+    await webhook(compra('p1'), d);
+    for (let i = 0; i < 8; i++) {
+      await handle(post('/api/acesso/codigo', { email: 'ana@exemplo.com' }), e2, d);
+      // libera a trava de 60 s entre envios
+      await d.licencas.put(`envio:${await sha256('ana@exemplo.com')}`, '');
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
+  });
+
+  it('reembolso que chega antes da compra impede o crédito', async () => {
+    const d = ctx();
+    await webhook(compra('p1', 'ana@exemplo.com', 'refunded'), d);
+    await webhook(compra('p1'), d);
+    expect((await getLic(d.licencas, 'ana@exemplo.com'))!.creditos).toBe(0);
   });
 });

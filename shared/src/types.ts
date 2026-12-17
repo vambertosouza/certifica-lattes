@@ -82,8 +82,21 @@ export interface Analysis {
   modelo?: string;
   /** Versão da base de regras usada no enquadramento. */
   versaoRegras?: string;
+  /** Leitura da IA como chegou, antes de qualquer correção (base das métricas do piloto). */
+  leituraOriginal?: LeituraOriginal;
+  /** Marcas de tempo (ISO) e duração da leitura, para medir o ganho de tempo. */
+  tempos?: { enviadoEm?: string; lidoEm?: string; leituraMs?: number };
   _alerts?: Alert[];
   _flags?: Record<string, boolean>;
+}
+
+export interface LeituraOriginal {
+  campos: Record<string, { valor: string; status: FieldStatus }>;
+  regra: string | null;
+  parametros: Record<string, string>;
+  confianca_extracao: Confianca;
+  confianca: Confianca;
+  repassado?: boolean;
 }
 
 /** Resposta bruta da IA, no formato pedido nas instruções. */
@@ -131,4 +144,4 @@ export interface LerResponse {
   restantes?: number;
 }
 
-export interface LerErro { ok: false; codigo: string; mensagem: string }
+export interface LerErro { ok: false; codigo: string; mensagem: string; /** Código técnico curto, para diagnóstico. */ detalhe?: string }
