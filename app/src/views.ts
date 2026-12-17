@@ -55,7 +55,7 @@ function integrationList() {
     : S.api.estado === 'simulada' ? ['conferir', 'Modo de teste: a leitura com IA é simulada.']
     : ['interpretacao', S.acesso.venda ? (S.acesso.token ? `Opcional. ${S.acesso.restantes ?? '…'} crédito(s) na sua conta.` : `Opcional. ${S.acesso.testeRestantes ?? S.acesso.leiturasTeste} leitura(s) grátis; depois, créditos.`) : 'Opcional. Só envia um documento quando você autorizar.'];
   const li = (t: string, [c, l]: [string, string]) => `<li><span class="chip ${c}">${t}</span><span class="small">${esc(l)}</span></li>`;
-  return `<ul class="integr">${li('Leitura no aparelho', ['ok', 'Padrão, sem limite e sem envio'])}${li('Leitura com IA', ia)}${li('Leitor de PDF', pdf)}${li('Reconhecimento de texto', ['ok', 'No seu navegador, para fotos e PDFs digitalizados'])}${li('Exportação', ['ok', 'PDF, DOCX, CSV e JSON, direto no seu aparelho'])}</ul>`;
+  return `<ul class="integr">${li('Leitura no aparelho', ['ok', 'Padrão, sem usar créditos e sem envio'])}${li('Leitura com IA', ia)}${li('Leitor de PDF', pdf)}${li('Reconhecimento de texto', ['ok', 'No seu navegador, para fotos e PDFs digitalizados'])}${li('Exportação', ['ok', 'PDF, DOCX, CSV e JSON, direto no seu aparelho'])}</ul>`;
 }
 
 /** Painel de acesso: saldo, entrar com o e-mail da compra e link para comprar créditos. */
@@ -80,7 +80,7 @@ export function acessoPanel() {
         ${a.etapa === 'codigo' ? `<button class="btn ghost sm" type="button" data-act="acesso-voltar">Trocar e-mail</button>` : ''}</div>
       </form>`;
   return `<div class="panel stack" id="acesso"><h3>Leitura por IA</h3>
-    <p class="small">${teste > 0 ? `Você tem <b>${teste} leitura(s) grátis</b> para testar.` : 'Suas leituras grátis acabaram.'} Para continuar usando a IA, compre um pacote de créditos na Kiwify e entre com o e-mail da compra. A leitura no aparelho e o preenchimento manual são gratuitos e sem limite.</p>
+    <p class="small">${teste > 0 ? `Você tem <b>${teste} leitura(s) grátis</b> para testar.` : 'Suas leituras grátis acabaram.'} Para continuar usando a IA, compre um pacote de créditos na Kiwify e entre com o e-mail da compra. A leitura no aparelho e o preenchimento manual não usam créditos. Para entrar, o seu e-mail é enviado ao serviço.</p>
     ${msg}<div class="row">${comprar}</div>${form}</div>`;
 }
 
@@ -108,7 +108,8 @@ function renderEnviar() {
     <div class="stack">
       <div class="notice"><h3>Para onde vão os seus arquivos</h3>
         <p class="small">A leitura padrão é feita no seu aparelho: <b>nenhum arquivo é enviado</b>. Ela usa regras simples, então confira os campos e complete o que faltar.</p>
-        <p class="small">Se quiser uma leitura mais precisa, use <b>Ler com IA</b> em um certificado. Só nesse caso, e depois de você confirmar, as páginas e o texto dele vão para o serviço do CertificaR e para a Anthropic (EUA). O serviço não guarda o conteúdo. A leitura com IA usa créditos.</p></div>
+        <p class="small">Se quiser uma leitura mais precisa, use <b>Ler com IA</b> em um certificado. Só nesse caso, e depois de você confirmar, as páginas e o texto dele vão para o serviço do CertificaR e para a Anthropic (EUA). O serviço não guarda o conteúdo. Antes do envio, a Cloudflare pode fazer uma verificação contra robôs. A leitura com IA usa créditos.</p>
+        <p class="small">Se você comprar créditos e entrar na conta, o e-mail da compra e o saldo ficam registrados no serviço.</p></div>
       ${acessoPanel()}
       <div class="panel stack"><h3>Estado das integrações</h3>${integrationList()}</div>
       <div class="panel stack"><h3>Como funciona</h3>
