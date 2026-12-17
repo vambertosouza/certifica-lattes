@@ -1,4 +1,4 @@
-/** Certifica Lattes 2.0 — inicialização, ações e eventos. */
+/** CertificaR Acadêmico 3.0 — inicialização, ações e eventos. */
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/600.css';
 import '@fontsource/figtree/700.css';
@@ -8,7 +8,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import {
-  applyAI, guideModel, toCSV, toJSON, DEMOS, demoAnalysis, suggestComplementar, rulesetLabel, slug, ST_LABEL, fieldState, pendencias,
+  applyAI, readLocal, guideModel, toCSV, toJSON, DEMOS, demoAnalysis, suggestComplementar, rulesetLabel, slug, ST_LABEL, fieldState, pendencias,
 } from '@cl/shared';
 import {
   S, $, APP_VERSION, docById, activeDoc, newDoc, toast, isReady, recalc, saveRules, resetRules, uid, type AppDoc,
@@ -21,6 +21,7 @@ import { buildPDF } from './export/pdf';
 import { buildDOCX } from './export/docx';
 import { saveBlob } from './export/download';
 import { render, go, alertsHTML, pendHTML, exportable } from './views';
+import { initSections, afterGuide, renderShare } from './sections';
 
 /* ---------------- Arquivos ---------------- */
 async function addFiles(list: FileList | File[]) {
@@ -48,6 +49,25 @@ function setProgress(doc: AppDoc, msg: string) {
   doc.progress = msg; const el = document.getElementById('prog-' + doc.id); if (el) el.textContent = msg;
 }
 
+/** Leitura padrão: no aparelho, por regras. Nada é enviado. */
+async function analyzeLocal(doc: AppDoc | null) {
+  if (!doc || doc.status === 'analisando') return;
+  doc.status = 'analisando'; doc.error = ''; doc.ctl = new AbortController(); setProgress(doc, 'Lendo no seu aparelho…'); render();
+  try {
+    const t0 = performance.now();
+    if (needsOCR(doc)) await runOCR(doc, m => setProgress(doc, m), doc.ctl.signal);
+    const r = readLocal(doc.pages.map(p => ({ n: p.n, texto: p.text })), doc.pages.some(p => p.ocr));
+    applyAI(doc, r, S.rs.regras, { modelo: 'leitura local, no aparelho', versaoRegras: rulesetLabel(S.rs), leituraMs: Math.round(performance.now() - t0) });
+    doc.status = 'analisado'; doc.demo = false;
+    toast(`Leitura concluída no aparelho: ${doc.name}. Confira os campos.`);
+  } catch (e) {
+    const cancel = (e as Error).name === 'AbortError';
+    doc.status = cancel ? 'pronto' : 'erro';
+    doc.error = cancel ? 'Leitura interrompida.' : 'Não foi possível ler no aparelho: ' + ((e as Error)?.message || e);
+  } finally { doc.ctl = null; doc.progress = ''; render(); }
+}
+
+/** Leitura com IA: opcional, só depois de a pessoa autorizar o envio deste arquivo. */
 async function analyze(doc: AppDoc | null) {
   if (!doc || doc.status === 'analisando') return;
   doc.status = 'analisando'; doc.error = ''; doc.ctl = new AbortController(); setProgress(doc, 'Preparando…'); render();
@@ -73,10 +93,16 @@ async function analyze(doc: AppDoc | null) {
 }
 
 async function analyzeAll() {
-  for (const d of S.docs.filter(d => d.status === 'pronto' || (d.status === 'erro' && d.pages.length))) {
-    if (S.blocked) break;
-    await analyze(d);
-  }
+  for (const d of S.docs.filter(d => d.status === 'pronto' || (d.status === 'erro' && d.pages.length))) await analyzeLocal(d);
+}
+
+/** O serviço de IA só é consultado depois que a pessoa pede. */
+async function askAI(id: string) {
+  const d = docById(id); if (!d) return;
+  if (!confirm(`Enviar as páginas e o texto de "${d.name}" para leitura com IA?\n\nO conteúdo sai do seu aparelho: passa pelo serviço do CertificaR e é repassado à Anthropic (EUA). Há um limite diário.`)) return;
+  if (S.api.estado === 'verificando' || S.api.estado === 'offline') await checkHealth();
+  if (S.api.estado !== 'ativa' && S.api.estado !== 'simulada') { toast('A leitura com IA não está disponível agora. Use a leitura no aparelho.'); render(); return; }
+  await analyze(d);
 }
 
 function manual(doc: AppDoc | null) {
@@ -120,7 +146,8 @@ async function exportGuide(fmt: string, id: string) {
   try {
     const model = guideModel(docs, S.rs);
     const name = `guia-lattes-${id === 'all' ? 'consolidado' : slug(model[0].titulo)}-${stamp()}.${fmt}`;
-    saveBlob(name, fmt === 'pdf' ? buildPDF(model) : await buildDOCX(model));
+    const blob = fmt === 'pdf' ? buildPDF(model) : await buildDOCX(model);
+    saveBlob(name, blob); afterGuide(name, blob);
     toast(`Arquivo baixado: ${name}`);
   } catch (e) { console.error(e); toast('Não foi possível gerar o arquivo: ' + ((e as Error)?.message || e)); }
 }
@@ -128,7 +155,7 @@ async function exportGuide(fmt: string, id: string) {
 function exportData(fmt: string) {
   const docs = exportable();
   if (!docs.length) return toast('Nenhum certificado revisado para exportar.');
-  const name = `certifica-lattes-${stamp()}.${fmt}`;
+  const name = `certificar-academico-${stamp()}.${fmt}`;
   if (fmt === 'csv') saveBlob(name, toCSV(docs, S.rs), 'text/csv;charset=utf-8');
   else saveBlob(name, toJSON(docs, S.rs, APP_VERSION), 'application/json');
   toast(`Arquivo baixado: ${name}`);
@@ -164,7 +191,8 @@ document.addEventListener('click', e => {
     case 'go': go(b.dataset.step!); break;
     case 'open-rules': go(S.view === 'regras' ? S.step : 'regras'); break;
     case 'close-rules': go(S.step); break;
-    case 'analyze': analyze(d); break;
+    case 'analyze': analyzeLocal(d); break;
+    case 'analyze-ai': askAI(id); break;
     case 'analyze-all': analyzeAll(); break;
     case 'stop': d?.ctl?.abort(); break;
     case 'manual': manual(d); break;
@@ -177,12 +205,16 @@ document.addEventListener('click', e => {
     case 'open-conf': S.activeId = id; go('conferir'); break;
     case 'open-rev': S.activeId = id; go('revisar'); break;
     case 'pick': S.activeId = id; render(); break;
+    case 'copy-all': {
+      const rows = [...b.closest('.panel')!.querySelectorAll<HTMLInputElement>('input[data-name]')].filter(i => i.value.trim());
+      copyText(rows.map(i => `${i.dataset.name}: ${i.value}`).join('\n'), b); break;
+    }
     case 'copy': { const row = b.closest('[data-copyrow]'); const inp = row?.querySelector<HTMLInputElement>('input[type=text],textarea'); copyText(inp?.value || '', b, inp); break; }
     case 'use-alt': if (d?.cls.alternativa) { const prev = d.cls.regra!; d.cls.regra = d.cls.alternativa.regra; d.cls.alternativa = { regra: prev, motivo: 'Seção sugerida originalmente.' }; d.cls.origem = 'usuario'; d.reviewed = false; render(); } break;
     case 'regen-compl': if (d) { d.complEdited = false; d.complementar = suggestComplementar(d); render(); } break;
     case 'export': exportGuide(b.dataset.fmt!, id); break;
     case 'export-data': exportData(b.dataset.fmt!); break;
-    case 'export-rules': saveBlob(`certifica-lattes-regras-${S.rs.versao}${S.rs.personalizada ? '-personalizada' : ''}.json`, JSON.stringify(S.rs, null, 2), 'application/json'); break;
+    case 'export-rules': saveBlob(`certificar-academico-regras-${S.rs.versao}${S.rs.personalizada ? '-personalizada' : ''}.json`, JSON.stringify(S.rs, null, 2), 'application/json'); break;
     case 'ask-reset-rules': $('#confirmReset').innerHTML = `<button class="btn sm danger" data-act="reset-rules">Confirmar restauração</button>`; break;
     case 'reset-rules': resetRules(); render(); toast('Base de regras restaurada.'); break;
     case 'install': promptInstall(); break;
@@ -232,13 +264,14 @@ document.addEventListener('keydown', e => { if ((e.target as Element).id === 'dr
 /* ---------------- PWA ---------------- */
 let installEvt: any = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').classList.add('show'); });
-window.addEventListener('appinstalled', () => { installEvt = null; $('#installBtn').classList.remove('show'); toast('Certifica Lattes instalado.'); });
+window.addEventListener('appinstalled', () => { installEvt = null; $('#installBtn').classList.remove('show'); toast('CertificaR Acadêmico instalado.'); });
 async function promptInstall() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#installBtn').classList.remove('show'); }
 if (import.meta.env.VITE_PREVIEW !== '1') { try { registerSW({ immediate: true }); } catch { /* sem service worker */ } }
 
 /* ---------------- Início ---------------- */
 $('#appVersion').textContent = APP_VERSION;
 render();
-checkHealth().then(render);
+initSections();
+addEventListener('cl:render', renderShare);
 // aviso ao fechar a aba com trabalho não exportado
 window.addEventListener('beforeunload', e => { if (S.docs.some(d => isReady(d) && !d.demo)) { e.preventDefault(); e.returnValue = ''; } });
