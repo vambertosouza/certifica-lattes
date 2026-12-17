@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Certifica Lattes</title>
-  <meta name="description" content="Do certificado ao Currículo Lattes, campo por campo. Lê certificados e declarações, sugere a seção do Lattes e monta um guia de cadastro.">
+  <title>CertificaR Acadêmico</title>
+  <meta name="description" content="Do certificado ao Lattes, e do Lattes ao currículo. Lê certificados e declarações, sugere a seção do Lattes e monta um guia de cadastro.">
   <meta name="author" content="Vamberto Oliveira de Souza">
   <meta name="theme-color" content="#1957b8">
   <link rel="icon" href="/icone.svg" type="image/svg+xml">
@@ -26,7 +26,7 @@
   <meta name="twitter:description" content="Do certificado ao Currículo Lattes, campo por campo.">
   <meta name="twitter:image" content="https://certificaracademico.com.br/og-image.png">
   <!--
-    Certifica Lattes, versão 2.0
+    CertificaR Acadêmico, versão 3.0
     Copyright (c) 2026 Vamberto Oliveira de Souza. Todos os direitos reservados.
     Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
     É proibido copiar, modificar ou redistribuir este código sem autorização do autor.
@@ -35,29 +35,111 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <button class="brand" data-act="go" data-step="enviar" aria-label="Certifica Lattes: voltar ao início" title="Voltar ao início">
-        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="22" height="26" rx="3" fill="var(--blue)"/><rect x="7" y="9" width="12" height="2" rx="1" fill="var(--surface)"/><rect x="7" y="14" width="14" height="2" rx="1" fill="var(--surface)" opacity=".7"/><rect x="7" y="19" width="9" height="2" rx="1" fill="var(--surface)" opacity=".7"/><circle cx="24" cy="23" r="7" fill="var(--green)"/><path d="M20.8 23.2l2.2 2.2 4.2-4.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <b>Certifica Lattes</b>
-      </button>
-      <nav class="steps" aria-label="Etapas" id="stepsNav"></nav>
+      <button class="brand" data-act="tab" data-tab="inicio" aria-label="CertificaR Acadêmico: início"><svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#1957b8"/>
+      <path d="M19 13h18l9 9v29H19z" fill="#fff"/><path d="M37 13v9h9" fill="#c9d8f2"/>
+      <path d="M24 26h12M24 32h16M24 38h9" stroke="#9db5de" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="43" cy="45" r="11.5" fill="#0f7f54" stroke="#fff" stroke-width="2.5"/>
+      <path d="M38 45.2l3.6 3.6 6.6-7.6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg><span class="wordmark">Certifica<span class="r">R</span><small>Acadêmico</small></span></button>
+      <nav class="tabs" aria-label="Seções">
+        <button data-act="tab" data-tab="inicio">Início</button>
+        <button data-act="tab" data-tab="certificados">Certificados → Lattes</button>
+        <button data-act="tab" data-tab="diagnostico">Diagnóstico do Lattes<span class="tag-new">novo</span></button>
+        <button data-act="tab" data-tab="curriculo">Gerar currículo<span class="tag-new">novo</span></button>
+        <button data-act="tab" data-tab="apoio">Apoio<span class="tag-new">novo</span></button>
+      </nav>
       <button class="btn sm install" id="installBtn" data-act="install">Instalar app</button>
-      <button class="linkbtn" data-act="open-rules" id="rulesBtn">Base de regras</button>
+      <button class="iconbtn" data-act="fav" aria-label="Salvar nos favoritos" title="Salvar nos favoritos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+      <div class="pop" id="favPop" hidden><b>Salvar nos favoritos</b><p class="small">O navegador não deixa um site criar o favorito sozinho. Use <kbd id="favKeys"></kbd>. No celular, use "Instalar app" ou "Adicionar à tela inicial".</p><button class="btn sm" data-act="fav">Fechar</button></div>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="view" id="v-enviar"></section>
+    <div id="t-inicio" class="stack">
+      <div class="hero">
+        <div class="stack"><span class="eyebrow">Seu currículo acadêmico, em ordem</span>
+          <h1>Do certificado ao Lattes, e do Lattes ao currículo que o mercado pede</h1>
+          <p class="lead">Leia certificados e cadastre no Lattes campo por campo, encontre inconsistências no que já está lá e gere um currículo acadêmico ou profissional no formato padrão.</p>
+          <p class="small"><b>Leitura com IA por créditos, com 3 leituras grátis para testar.</b> A leitura no aparelho, o diagnóstico e o currículo não usam créditos.</p>
+          <div class="row"><button class="btn primary" data-act="tab" data-tab="certificados">Começar pelos certificados</button><button class="btn" data-act="tab" data-tab="diagnostico">Analisar meu Lattes</button></div></div>
+        <div class="counter" id="counter" hidden></div>
+      </div>
+      <div class="grid3">
+    <div class="panel flow"><span class="k">1</span><h3>Certificados → Lattes</h3>
+      <ol><li>Envie certificados e declarações</li><li>Confira os dados lidos</li><li>Baixe o guia com os campos prontos para copiar</li></ol>
+      <div class="row"><button class="btn sm" data-act="tab" data-tab="certificados">Abrir</button></div></div>
+    <div class="panel flow green"><span class="k">2</span><h3>Diagnóstico do Lattes</h3>
+      <ol><li>Envie o Lattes em PDF ou XML</li><li>Veja duplicidades, seções trocadas e datas incoerentes</li><li>Corrija com o caminho exato no Lattes</li></ol>
+      <div class="row"><button class="btn sm" data-act="tab" data-tab="diagnostico">Abrir</button></div></div>
+    <div class="panel flow green"><span class="k">3</span><h3>Gerar currículo</h3>
+      <ol><li>Use os dados do seu Lattes</li><li>Escolha o modelo: acadêmico, cronológico, funcional, misto ou infográfico</li><li>Baixe em DOCX ou PDF</li></ol>
+      <div class="row"><button class="btn sm" data-act="tab" data-tab="curriculo">Abrir</button></div></div>
+  </div>
+
+  <div class="notice small"><b>Ferramenta independente.</b> Não é serviço oficial do CNPq. Não acessa a Plataforma Lattes, não pede senha e não altera o seu currículo. Os apontamentos e enquadramentos são interpretações baseadas nos manuais, não regras oficiais.</div>
+</div>
+
+    <div id="t-certificados" hidden>
+      <div class="row between"><nav class="steps" aria-label="Etapas" id="stepsNav"></nav><button class="linkbtn" data-act="open-rules" id="rulesBtn">Base de regras</button></div>
+      <section class="view" id="v-enviar"></section>
     <section class="view" id="v-conferir" hidden></section>
     <section class="view" id="v-revisar" hidden></section>
     <section class="view" id="v-exportar" hidden></section>
     <section class="view" id="v-regras" hidden></section>
+  </div>
+
+    <div id="t-diagnostico" class="stack" style="gap:22px" hidden>
+      <div class="stack" style="gap:6px"><span class="eyebrow">Novo na 3.0</span><h1>Diagnóstico do Lattes</h1>
+      <p class="lead">Envie o seu Lattes e veja possíveis inconsistências: itens duplicados, seções trocadas, datas incoerentes e campos que valem a pena conferir.</p></div>
+      <div class="grid2">
+        <div class="panel stack">
+          <div class="row between"><h2>Como enviar</h2><div class="seg" role="group" aria-label="Formato do arquivo"><button data-act="mode" data-mode="pdf" aria-pressed="false">PDF</button><button data-act="mode" data-mode="xml" aria-pressed="true">XML</button></div></div>
+          <div id="modeHelp"></div>
+          <div class="dropzone stack" id="lattesDrop" style="align-items:center;gap:8px"><strong id="dropLabel"></strong><span class="small muted">O arquivo é lido no seu navegador.</span><button class="btn primary" data-act="pick-lattes">Escolher arquivo</button><div id="diagStatus"></div></div>
+        </div>
+        <div class="panel stack">
+          <h2>O que o diagnóstico confere</h2>
+      <ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+        <li><b>Duplicidades:</b> o mesmo curso, evento ou artigo cadastrado mais de uma vez.</li>
+        <li><b>Seção trocada:</b> por exemplo, palestra ministrada cadastrada como simples participação.</li>
+        <li><b>Datas incoerentes:</b> conclusão antes do início, orientação "em andamento" há anos.</li>
+        <li><b>Campos a conferir:</b> carga horária, DOI, ISSN, instituição.</li>
+        <li><b>Atualização:</b> há quanto tempo o currículo não é atualizado.</li>
+      </ul>
+      <p class="small muted">São 16 conferências. Os apontamentos são interpretações, não regras oficiais.</p>
+        </div>
+      </div>
+      <div id="diagOut" class="stack"></div>
+    </div>
+
+    <div id="t-curriculo" class="stack" hidden>
+      <div class="stack" style="gap:6px"><span class="eyebrow">Novo na 3.0</span><h1>Gerar currículo</h1><p class="lead">Os dados do Lattes viram um currículo enxuto, no formato que editais, bancas e empresas pedem. Você escolhe o modelo e o que entra.</p></div>
+      <div class="cvwork"><div class="panel stack cvopts" id="cvOpts"></div><div class="paperwrap"><div class="paper" id="paper"></div></div></div>
+    </div>
+
+    <div id="t-apoio" class="stack" hidden>
+      <div class="stack" style="gap:6px"><span class="eyebrow">Novo na 3.0</span><h1>Apoio</h1><p class="lead">Instituições e empresas que acreditam no projeto podem apoiar e ter a marca aqui.</p></div>
+      <div class="stack" id="apoioCards" style="gap:20px"></div>
+    </div>
   </main>
 
   <footer><div class="wrap stack" style="gap:8px">
-    <p class="credit"><span><b>Desenvolvido por Vamberto Oliveira de Souza.</b> Certifica Lattes, versão <span id="appVersion"></span>. © 2026 Vamberto Oliveira de Souza. Todos os direitos reservados. Registro INPI BR 51 2026 010520-0.</span></p>
-    <p><b>Ferramenta independente:</b> o Certifica Lattes não é serviço oficial do CNPq nem é certificado por ele. Não acessa a Plataforma Lattes, não pede sua senha e não altera seu currículo: você faz o cadastro manualmente, com o guia. As sugestões de enquadramento são interpretações apoiadas em manuais, não regras oficiais do CNPq.</p>
+    <p class="credit"><b>Desenvolvido por Vamberto Oliveira de Souza · Leitura com IA por créditos, com 3 leituras grátis · © 2026</b></p>
+    <p class="small">CertificaR Acadêmico <span id="appVersion"></span> · Evolução do Certifica Lattes, registro INPI BR 51 2026 010520-0. Todos os direitos reservados.</p>
+    <p class="small"><b>Ferramenta independente:</b> não é serviço oficial do CNPq nem é certificado por ele. Não acessa a Plataforma Lattes, não pede sua senha e não altera seu currículo. As sugestões são interpretações apoiadas em manuais, não regras oficiais.</p>
+    <p class="small" id="footSponsors"></p>
+    <p class="small">Seus certificados e o seu currículo ficam salvos só neste navegador. <button class="linkbtn" data-act="ask-wipe">Apagar tudo</button> <span id="wipeBox"></span></p>
   </div></footer>
+  <div class="modal-bg" id="rateModal" hidden role="dialog" aria-modal="true" aria-labelledby="rateTitle"><div class="modal stack">
+    <h2 id="rateTitle">O CertificaR ajudou?</h2>
+    <div class="stars" id="stars" role="radiogroup" aria-label="Nota de 1 a 5"><button type="button" role="radio" aria-checked="false" aria-label="1 de 5" data-act="star" data-n="1">★</button><button type="button" role="radio" aria-checked="false" aria-label="2 de 5" data-act="star" data-n="2">★</button><button type="button" role="radio" aria-checked="false" aria-label="3 de 5" data-act="star" data-n="3">★</button><button type="button" role="radio" aria-checked="false" aria-label="4 de 5" data-act="star" data-n="4">★</button><button type="button" role="radio" aria-checked="false" aria-label="5 de 5" data-act="star" data-n="5">★</button></div>
+    <label class="small">Comentário (opcional)<textarea id="rateComment" rows="3" maxlength="500"></textarea></label>
+    <p class="small muted">A avaliação fica salva só neste aparelho. Para mandar ao desenvolvedor, use a página de <a href="https://vambertosouza.pages.dev/sobre/#contato" target="_blank" rel="noopener">contato</a>.</p>
+    <div class="row end"><button class="btn ghost" data-act="rate-skip">Agora não</button><button class="btn primary" id="rateSend" data-act="rate-send" disabled>Salvar avaliação</button></div>
+  </div></div>
   <div id="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" id="lattesInput" class="sr" accept=".xml,.zip,.pdf">
   <input type="file" id="fileInput" class="sr" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -6,7 +6,7 @@ import { ruleById } from './rules';
 import { clean, fmtDate } from './util';
 
 export const AVISO = 'As sugestões de enquadramento são interpretações apoiadas em manuais do CNPq e de instituições. Não são regras oficiais do CNPq. Confira cada tela antes de salvar.';
-export const AVISO_INDEPENDENTE = 'O Certifica Lattes é uma ferramenta independente. Não é serviço oficial do CNPq nem é certificado por ele.';
+export const AVISO_INDEPENDENTE = 'O CertificaR Acadêmico é uma ferramenta independente. Não é serviço oficial do CNPq nem é certificado por ele.';
 
 export interface GuideEntry {
   demo: boolean; titulo: string; ident: [string, string][]; secao: string; justificativa: string;
