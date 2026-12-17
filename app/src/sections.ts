@@ -54,19 +54,22 @@ function renderApoio() {
     return `<div class="slots">${l.join('')}</div>`;
   };
   $('#apoioCards').innerHTML = `
-    <div class="stack">
-      <div class="tier"><div class="row between"><h3>Apoio institucional</h3><span class="chip info">até 3</span></div><p class="small muted">Universidades, programas de pós, fundações de amparo, associações científicas.</p>${slots('institucional', 3, 'Espaço para logo')}</div>
-      <div class="tier"><div class="row between"><h3>Apoiadores</h3><span class="chip neutral">até 6</span></div><p class="small muted">Empresas e iniciativas ligadas a educação, pesquisa e carreira.</p>${slots('apoiador', 6, 'Logo')}</div>
+    <div class="grid3">
+      <div class="panel stack"><h3>Use de graça</h3><p class="small muted">Leitura no aparelho, diagnóstico e currículo sem cadastro e sem limite. Só a leitura com IA, opcional, usa créditos.</p></div>
+      <div class="panel stack"><h3>Apoie o projeto</h3><p class="small muted">Pix voluntário, com valor livre e sem contrapartida.</p>
+        ${pix ? `<div data-copyrow class="row"><input type="text" readonly value="${esc(pix.chave)}" aria-label="Chave Pix"><button class="btn sm" data-act="copy">Copiar chave</button></div><p class="small">Titular: ${esc(pix.titular)}${pix.valorSugerido ? ` · Sugestão: ${esc(pix.valorSugerido)}` : ''}</p><p class="small muted">${esc(pix.avisoFiscal)}</p>`
+        : '<div class="notice"><p class="small">Pix <b>em definição</b>. Nenhuma chave está publicada.</p></div>'}</div>
+      <div class="panel stack"><h3>Patrocine</h3><p class="small muted">Fale sobre apoio institucional ou patrocínio.</p><div><a class="btn primary" href="${CONTATO_URL}" target="_blank" rel="noopener">Falar com o desenvolvedor</a></div></div>
     </div>
-    <div class="stack">
+    <div class="grid2" style="align-items:start">
+      <div class="stack">
+        <div class="tier"><div class="row between"><h3>Apoio institucional</h3><span class="chip info">até 3</span></div><p class="small muted">Universidades, programas de pós, fundações de amparo, associações científicas.</p>${slots('institucional', 3, 'Espaço para logo')}</div>
+        <div class="tier"><div class="row between"><h3>Apoiadores</h3><span class="chip neutral">até 6</span></div><p class="small muted">Empresas e iniciativas ligadas a educação, pesquisa e carreira.</p>${slots('apoiador', 6, 'Logo')}</div>
+      </div>
       <div class="panel stack"><h3>Compromissos com quem usa</h3><ul class="small principles" style="margin:0;padding-left:18px">
         <li><b>Sem anúncio dentro do uso.</b> As marcas ficam só nesta aba e no rodapé.</li>
         <li><b>Sem rastreamento.</b> Nenhum código de anunciante, nenhum cookie de terceiros.</li>
         <li><b>Apoio não muda resultado.</b> Patrocinador não interfere em enquadramento, diagnóstico ou currículo.</li></ul></div>
-      <div class="panel stack"><h3>Apoio por Pix</h3><p class="small muted">Voluntário, com valor livre e sem contrapartida.</p>
-        ${pix ? `<div data-copyrow class="row"><input type="text" readonly value="${esc(pix.chave)}" aria-label="Chave Pix"><button class="btn sm" data-act="copy">Copiar chave</button></div><p class="small">Titular: ${esc(pix.titular)}${pix.valorSugerido ? ` · Sugestão: ${esc(pix.valorSugerido)}` : ''}</p><p class="small muted">${esc(pix.avisoFiscal)}</p>`
-        : '<div class="notice"><p class="small">Pix <b>em definição</b>. Nenhuma chave está publicada.</p></div>'}</div>
-      <div class="panel stack"><h3>Quero apoiar</h3><p class="small muted">Fale sobre apoio institucional ou patrocínio.</p><div><a class="btn primary" href="${CONTATO_URL}" target="_blank" rel="noopener">Falar com o desenvolvedor</a></div></div>
     </div>`;
   $('#footSponsors').innerHTML = PATROCINADORES.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.nome)}</a>`).join(' · ');
 }
