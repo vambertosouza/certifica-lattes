@@ -18,6 +18,8 @@ import {
   enviarCodigoEmail, hmacSha1Hex, igual, normEmail, saldo, sha256, validEmail,
 } from './licencas';
 import { type Cofre, cofreLocal, cofreRemoto } from './cofre';
+import type { Base } from './base';
+import { agendaLigada, interesseLigado, rotaAdmin, rotaEventos, rotaInteresse, type Ajuda } from './interesse';
 
 export interface Env {
   ASSETS?: Fetcher;
@@ -65,9 +67,18 @@ export interface Env {
   EMAIL_REMETENTE?: string;
   /** Token do administrador para dar créditos manualmente (segredo). */
   ADMIN_TOKEN?: string;
+  /* ---- Eventos: tudo desligado por padrão ---- */
+  /** "1" liga o cadastro de interesse, o convite e a avaliação somada. */
+  INTERESSE?: string;
+  /** "1" liga a lista de eventos e o formulário "divulgue seu evento". */
+  AGENDA?: string;
+  /** "1" permite o envio do informativo. */
+  INFORMATIVO?: string;
+  /** Teto diário de e-mails de código do cadastro, para não gastar a cota do código de acesso. */
+  INTERESSE_ENVIOS_DIA?: string;
 }
 
-export interface Deps { provider?: AIProvider; counter?: Counter; licencas?: Store; now?: Date; fetchImpl?: typeof fetch }
+export interface Deps { provider?: AIProvider; counter?: Counter; licencas?: Store; now?: Date; fetchImpl?: typeof fetch; base?: Base }
 
 export const VERSAO_WORKER = '3.0.0';
 export const MAX_BODY = 15 * 1024 * 1024;
@@ -109,6 +120,11 @@ const MSG: Record<string, [number, string]> = {
   assinatura: [401, 'Assinatura do webhook inválida.'],
   login_indisponivel: [503, 'A entrada na conta está temporariamente indisponível. Fale com o suporte.'],
   nao_autorizado: [401, 'Não autorizado.'],
+  codigo_invalido: [401, 'O código não confere ou venceu. Peça um novo.'],
+  sessao_interesse: [401, 'Confirme o seu e-mail de novo para ver ou mudar o cadastro.'],
+  evento_invalido: [400, 'Confira o evento: nome, área, data, link com https e o estado (se for presencial).'],
+  fila_cheia: [429, 'A fila de sugestões está cheia. Tente novamente mais tarde.'],
+  informativo_desligado: [409, 'O envio do informativo está desligado nesta instalação.'],
   nao_configurado: [503, 'A leitura automática ainda não foi configurada nesta instalação. Use o preenchimento manual.'],
   provedor: [502, 'O serviço de IA não respondeu. Tente de novo em alguns minutos.'],
   chave_invalida: [502, 'A chave da API da Anthropic foi recusada. Confira no Cloudflare se ela foi colada inteira, sem espaços, e se continua ativa no console da Anthropic.'],
@@ -176,7 +192,7 @@ export function validate(body: unknown): { erro: string } | { req: LerRequest; i
   return { req: { imagens, paginas: pags, totalPaginas: total, textoDeOCR: !!b.textoDeOCR, turnstile: typeof b.turnstile === 'string' ? b.turnstile : undefined }, images };
 }
 
-async function verifyTurnstile(req: Request, env: Env, token: string | undefined, ip: string, fetchImpl: typeof fetch): Promise<boolean> {
+async function verifyTurnstile(req: Request, env: Env, token: string | undefined, ip: string, fetchImpl: typeof fetch, acao = 'ler'): Promise<boolean> {
   if (!token || token.length > 2048 || !env.TURNSTILE_SECRET) return false;
   const form = new FormData(); form.append('secret', env.TURNSTILE_SECRET); form.append('response', token); if (ip) form.append('remoteip', ip);
   const hosts = (env.TURNSTILE_HOSTNAMES || new URL(req.url).hostname).split(',').map(h => h.trim()).filter(Boolean);
@@ -184,7 +200,7 @@ async function verifyTurnstile(req: Request, env: Env, token: string | undefined
     const r = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
     if (!r.ok) return false;
     const result = await r.json() as { success?: boolean; hostname?: string; action?: string };
-    return result.success === true && hosts.includes(result.hostname || '') && result.action === 'ler';
+    return result.success === true && hosts.includes(result.hostname || '') && result.action === acao;
   } catch { return false; }
 }
 
@@ -395,6 +411,20 @@ async function infoVenda(req: Request, env: Env, deps: Deps) {
   };
 }
 
+function ajuda(req: Request, env: Env, deps: Deps): Ajuda {
+  const cors = corsHeaders(req, env);
+  return {
+    json: (body, status) => json(body, status, cors),
+    erro: codigo => erro(codigo, cors),
+    humano: async token => {
+      if (env.EXIGIR_TURNSTILE === '1' && !env.TURNSTILE_SECRET) return erro('nao_configurado', cors);
+      if (!env.TURNSTILE_SECRET) return null;
+      const ok = await verifyTurnstile(req, env, typeof token === 'string' ? token : undefined, req.headers.get('cf-connecting-ip') || '', deps.fetchImpl || fetch, 'interesse');
+      return ok ? null : erro('verificacao', cors);
+    },
+  };
+}
+
 async function route(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname.startsWith('/api/')) {
@@ -406,11 +436,15 @@ async function route(req: Request, env: Env, deps: Deps = {}): Promise<Response>
         leitura: env.MANUTENCAO === '1' ? 'desligada' : provider ? (provider.nome === 'simulado' ? 'simulada' : 'ativa') : 'desligada',
         manutencao: env.MANUTENCAO === '1',
         limiteDiario: Number(env.LIMITE_DIARIO || 20), turnstile: !!env.TURNSTILE_SECRET,
+        ...(interesseLigado(env) ? { interesse: true } : {}), ...(agendaLigada(env) ? { agenda: true } : {}),
         ...(vendaLigada(env) ? await infoVenda(req, env, deps) : { venda: false }),
       }, 200, corsHeaders(req, env));
     }
     if (url.pathname === '/api/kiwify/webhook') return handleKiwify(req, env, deps);
     if (url.pathname === '/api/admin/creditos') return handleAdmin(req, env, deps);
+    if (url.pathname.startsWith('/api/admin/')) return rotaAdmin(req, env, deps, url.pathname.slice('/api/admin/'.length), ajuda(req, env, deps));
+    if (url.pathname.startsWith('/api/interesse/')) return rotaInteresse(req, env, deps, url.pathname.slice('/api/interesse/'.length), ajuda(req, env, deps));
+    if (url.pathname === '/api/eventos' || url.pathname.startsWith('/api/eventos/')) return rotaEventos(req, env, deps, url.pathname.slice('/api/eventos/'.length), ajuda(req, env, deps));
     if (url.pathname.startsWith('/api/acesso/')) return handleAcesso(req, env, deps, url.pathname.slice('/api/acesso/'.length), corsHeaders(req, env));
     if (url.pathname === '/api/ler') return req.method === 'POST' ? handleLer(req, env, deps) : erro('metodo', corsHeaders(req, env));
     return json({ ok: false, codigo: 'nao_encontrado', mensagem: 'Rota não encontrada.' }, 404);
@@ -427,7 +461,9 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
   }
   const leitura = path === '/api/ler';
   const acesso = path === '/api/acesso/codigo' || path === '/api/acesso/entrar';
-  if (req.method === 'POST' && (leitura || acesso)) {
+  // O descadastro em um clique chega dos servidores de e-mail: não passa pelo limite por IP.
+  const cadastro = (interesseLigado(env) && path.startsWith('/api/interesse/') && !/\/(sair|excluir)$/.test(path)) || (agendaLigada(env) && path === '/api/eventos/sugerir');
+  if (req.method === 'POST' && (leitura || acesso || cadastro)) {
     const limiter = leitura ? env.LEITURA_RATE_LIMIT : env.ACESSO_RATE_LIMIT;
     if (!limiter && env.EXIGIR_RATE_LIMIT === '1') return secureResponse(erro('nao_configurado', corsHeaders(req, env)));
     if (limiter) {

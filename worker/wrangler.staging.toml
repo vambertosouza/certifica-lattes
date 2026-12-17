@@ -41,6 +41,11 @@ LIMITE_GLOBAL_DIARIO = "30"
 LINK_COMPRA = ""
 KIWIFY_PRODUTOS = ""
 EMAIL_REMETENTE = "CertificaR Acadêmico <login@acesso.certificaracademico.com.br>"
+# Eventos ligados só no teste, para validação. O informativo fica desligado.
+INTERESSE = "1"
+AGENDA = "1"
+INFORMATIVO = "0"
+INTERESSE_ENVIOS_DIA = "40"
 # Segredos próprios do teste: ANTHROPIC_API_KEY, TURNSTILE_SECRET, SAL_IP, ADMIN_TOKEN e KIWIFY_TOKEN.
 # Para validar login real: RESEND_API_KEY e EMAIL_REMETENTE verificado.
 # Não habilitar ACESSO_SEM_CODIGO: esta implantação deve testar o login por código.

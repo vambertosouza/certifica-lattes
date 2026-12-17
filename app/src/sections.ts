@@ -11,7 +11,7 @@ import { saveBlob } from './export/download';
 import { cvDOCX, cvHTML, cvPDF, type CVDoc } from './export/cv';
 import { CONTADORES, CONTATO_URL, PATROCINADORES, PIX } from './config';
 
-export const TABS = ['inicio', 'certificados', 'diagnostico', 'curriculo', 'apoio'] as const;
+export const TABS = ['inicio', 'certificados', 'diagnostico', 'curriculo', 'apoio', 'eventos'] as const;
 type Tab = typeof TABS[number];
 const CV_KEY = 'cr3_curriculo';
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -220,15 +220,16 @@ let asked = false, nota = 0, lastGuide: File | null = null;
 export function afterGuide(name: string, blob: Blob) {
   lastGuide = new File([blob], name, { type: blob.type });
   renderShare();
-  if (!asked && !store('cr3_avaliacao')) { asked = true; setTimeout(() => { $('#rateModal').hidden = false; }, 700); }
+  if (!asked && !store('cr3_avaliacao')) { asked = true; setTimeout(() => { $('#rateModal').hidden = false; dispatchEvent(new Event('cl:rateopen')); }, 700); }
 }
 export function renderShare() {
   const el = document.getElementById('share'); if (!el || !lastGuide) return;
   const text = `Atualizei meu Currículo Lattes com o CertificaR Acadêmico: ele lê os certificados, sugere a seção e monta o passo a passo do cadastro.\n\n${location.origin}`;
+  queueMicrotask(() => dispatchEvent(new Event('cl:share')));
   el.innerHTML = `<div class="panel stack"><h3>Guia baixado</h3><div class="row">
     <button class="btn" data-act="share-mail">Enviar o guia por e-mail</button>
     <a class="btn primary" target="_blank" rel="noopener" href="https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}">Publicar no LinkedIn</a></div>
-    <p class="small muted">O LinkedIn abre com o texto pronto e nada é publicado sozinho. O guia não vai junto.</p></div>`;
+    <p class="small muted">O LinkedIn abre com o texto pronto e nada é publicado sozinho. O guia não vai junto.</p></div><div id="convite"></div>`;
 }
 async function mail() {
   if (!lastGuide) return;
@@ -262,7 +263,7 @@ export function initSections() {
       case 'fav': $('#favPop').hidden = !$('#favPop').hidden; break;
       case 'star': nota = +b.dataset.n!; document.querySelectorAll<HTMLElement>('#stars button').forEach(s => { const n = +s.dataset.n!; s.classList.toggle('on', n <= nota); s.setAttribute('aria-checked', String(n === nota)); }); $<HTMLButtonElement>('#rateSend').disabled = false; break;
       case 'rate-skip': $('#rateModal').hidden = true; break;
-      case 'rate-send': store('cr3_avaliacao', { nota, comentario: $<HTMLTextAreaElement>('#rateComment').value, em: stamp() }); $('#rateModal').hidden = true; toast('Obrigado! A avaliação ficou salva neste aparelho.'); break;
+      case 'rate-send': store('cr3_avaliacao', { nota, comentario: $<HTMLTextAreaElement>('#rateComment').value, em: stamp() }); $('#rateModal').hidden = true; toast('Obrigado pela avaliação!'); dispatchEvent(new CustomEvent('cl:rated', { detail: nota })); break;
       case 'share-mail': mail(); break;
       case 'ask-wipe': $('#wipeBox').innerHTML = 'Apagar tudo o que está salvo neste navegador? <button class="btn sm danger" data-act="wipe">Apagar</button> <button class="btn sm" data-act="cancel-wipe">Cancelar</button>'; break;
       case 'cancel-wipe': $('#wipeBox').innerHTML = ''; break;

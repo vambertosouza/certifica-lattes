@@ -375,3 +375,4 @@ nav.tabs{margin-left:auto}
 .notice{display:block}.notice p+p{margin-top:6px}
 header.top .wrap{gap:10px 12px} nav.tabs{gap:2px} nav.tabs button{padding:9px 10px}
 .install.show{order:4}
+nav.tabs button[hidden]{display:none}
