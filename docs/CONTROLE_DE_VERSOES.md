@@ -35,7 +35,7 @@ O build da raiz executa uma conferência da versão e da presença do módulo de
 
 ## Dados e segredos
 
-O GitHub guarda o código das licenças, não uma cópia das licenças de compradores. Os saldos, pedidos e sessões existentes permanecem no KV `LICENCAS` do Cloudflare; o contador está em `USO`. Esta recuperação não exportou ou alterou esses dados.
+O GitHub guarda o código das licenças, não uma cópia das licenças de compradores. Os saldos, pedidos e sessões existentes permanecem no KV `LICENCAS` da publicação atual; o contador está em `USO`. Esta recuperação não exportou ou alterou esses dados. A revisão de créditos adiciona o binding `COFRE`: após implantada, as licenças passam a ser gravadas no Durable Object. Consulte LOGIN_E_CREDITOS.md antes de migrar ou reverter.
 
 Chaves Anthropic, Kiwify, Resend, token administrativo e sal de IP permanecem nos segredos do Cloudflare. Não colocar `.dev.vars`, `.env`, estado `.wrangler`, tokens ou dados de compradores no Git. Esta cópia exclui configurações e estado locais recebidos no ZIP. O arquivo `.dev.vars.example` contém apenas exemplo de configuração.
 
@@ -52,10 +52,24 @@ Os hashes abaixo identificam os anexos originais; não são os hashes da revisã
 
 O manifesto de registro antigo e a documentação de INPI mantidos no repositório são históricos. Não renomear ou recalcular o pacote de registro original como se fosse esta revisão.
 
-## Pendências antes de liberar as correções
+## Revisão de login e créditos
 
-Exigir autenticação por código sem fallback inseguro por e-mail; tornar os débitos de créditos atômicos; revisar teste grátis e textos comerciais/privacidade; validar PDF, OCR, Turnstile e cabeçalhos no navegador em ambiente de teste. O PR permanece rascunho e nenhuma publicação de produção foi realizada nesta recuperação.
+O patch recebido `login-e-creditos.patch` foi aplicado e revisado no mesmo ramo. O login por código é obrigatório no provedor de produção e o cofre serializa as operações de saldo e teste por chave. Foram reintegrados os recursos da main que a recuperação inicial havia deixado de fora. O teste grátis usa hash do IP, sem cookie; trocar de rede pode gerar nova cota. Consulte [Login, créditos e migração](LOGIN_E_CREDITOS.md).
+
+Validação desta revisão: 92 testes aprovados, tipos conferidos e build aprovado. O servidor local do Wrangler não iniciou neste ambiente; não foi possível repetir o ensaio HTTP fornecido no relatório externo. Os testes adicionais da classe CofreDO usam armazenamento emulado, não workerd.
+
+Antes de publicar, configurar e testar Resend, validar migração e concorrência num ambiente Cloudflare separado, revisar textos comerciais e de privacidade e validar exportações/OCR/Turnstile no navegador. O PR permanece rascunho e nenhuma publicação foi realizada.
+
+## Ambiente separado
+
+A preparação do Worker certifica-lattes-teste está descrita em [Ambiente de teste](AMBIENTE_DE_TESTE.md), usando configuração própria sem IDs de KV de produção. A preparação não significa que os testes no Cloudflare foram concluídos.
+
+O ambiente simulado foi implantado e aberto no navegador. O domínio Resend está pending; a inclusão dos registros está bloqueada pela transição do Registro.br. Os IDs da primeira implantação e o ponto de retomada estão em AMBIENTE_DE_TESTE.md. Não confundir esta publicação de teste com atualização de produção.
 
 ## 2.0.0-alpha.1-previa1: só a pré-visualização de links (07/12/2026)
 
 Branch `previa-de-links-sobre-producao-20261207`, a partir do commit `cbb0b50`, que ainda não tem login por código obrigatório nem o cofre (`COFRE`), como a publicação observada na Cloudflare (bindings: KV `LICENCAS` e `USO`). Única mudança funcional: tags Open Graph/Twitter Card em `app/index.html` e `app/public/og-image.png`. A equivalência integral com produção não foi comprovada.
+
+## 3.0.0 com a revisão de login (16/12/2026)
+
+Branch `certificar-3.0-paga-seguranca`: a 3.0 (PR #5) somada à revisão do PR #3. Nada foi publicado. Antes de publicar, seguir o corte em manutenção descrito em [Segurança](SEGURANCA_20261207.md).

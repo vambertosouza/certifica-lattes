@@ -11,3 +11,4 @@ export * from './exportData';
 export * from './demo';
 export * from './lattes';
 export * from './localRead';
+export * from './pilot';
