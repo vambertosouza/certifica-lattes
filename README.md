@@ -1,4 +1,9 @@
-# Certifica Lattes 2.0
+# CertificaR Acadêmico 3.0
+
+Cinco seções: Início, Certificados → Lattes, Diagnóstico do Lattes, Gerar currículo e Apoio.
+A leitura de certificados, o diagnóstico e a geração de currículo são feitos no aparelho. A leitura com IA
+é opcional e só envia o documento depois de confirmação. Chave Pix, patrocinadores e contadores ficam em
+`app/src/config.ts`, vazios até o autor definir.
 
 Plataforma de apoio à interpretação e classificação de documentos acadêmicos para o Currículo Lattes.
 Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
@@ -6,7 +11,7 @@ Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
 © 2026 Vamberto Oliveira de Souza. Todos os direitos reservados. Uso gratuito; é proibido copiar,
 modificar ou redistribuir este código sem autorização do autor.
 
-Versão: **2.0.0** · Base de regras: **2.0.0**
+Versão: **3.0.0** · Base de regras: **2.0.0**
 
 ## Como o projeto está organizado
 

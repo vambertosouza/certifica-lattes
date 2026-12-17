@@ -11,9 +11,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icone.svg', 'icone-180.png'],
       manifest: {
-        name: 'Certifica Lattes',
-        short_name: 'Certifica Lattes',
-        description: 'Do certificado ao Currículo Lattes, campo por campo.',
+        name: 'CertificaR Acadêmico',
+        short_name: 'CertificaR',
+        description: 'Do certificado ao Lattes, e do Lattes ao currículo.',
         lang: 'pt-BR',
         start_url: '/',
         display: 'standalone',
