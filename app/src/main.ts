@@ -72,6 +72,8 @@ async function analyzeLocal(doc: AppDoc | null) {
 /** Leitura com IA: opcional, só depois de a pessoa autorizar o envio deste arquivo. */
 async function analyze(doc: AppDoc | null) {
   if (!doc || doc.status === 'analisando') return;
+  // Se já havia leitura no aparelho (ou preenchimento manual), uma falha da IA não pode escondê-la.
+  const antes = doc.status, jaLido = antes === 'analisado' || antes === 'manual';
   doc.status = 'analisando'; doc.error = ''; doc.ctl = new AbortController(); setProgress(doc, 'Preparando…'); render();
   try {
     if (needsOCR(doc)) {
@@ -87,8 +89,9 @@ async function analyze(doc: AppDoc | null) {
     toast(`Leitura concluída: ${doc.name}.${r.repassado ? ' Revisada por um modelo maior.' : ''} Confira os campos.`);
   } catch (e) {
     const err = e instanceof ApiError ? e : new ApiError('erro', 'Não foi possível ler o documento: ' + ((e as Error)?.message || e));
-    doc.status = err.codigo === 'cancelado' ? 'pronto' : 'erro';
-    doc.error = err.message;
+    doc.status = jaLido ? antes : err.codigo === 'cancelado' ? 'pronto' : 'erro';
+    doc.error = jaLido ? '' : err.message;
+    if (jaLido) toast(`${err.message} A leitura anterior foi mantida.`);
     if (BLOCKING.includes(err.codigo) || ['limite_pessoa', 'sem_creditos', 'teste_esgotado', 'licenca_bloqueada'].includes(err.codigo)) S.blocked = err.message;
     if (err.codigo === 'teste_esgotado') { S.acesso.testeRestantes = 0; S.acesso.aberto = true; }
     if (err.codigo === 'sem_creditos') S.acesso.restantes = 0;
