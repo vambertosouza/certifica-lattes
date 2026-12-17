@@ -8,6 +8,7 @@ Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. **Esta branc
 |---|---|---|
 | Saldos dos compradores preservados | Só conferido no código (o cofre lê o KV antigo) | Validar no teste com um saldo vindo do KV; na virada, conferir a conta de conferência |
 | Código de e-mail ponta a ponta | Funcionou no teste em build anterior | Repetir com esta branch e conferir o nome do remetente |
+| Chave Anthropic de produção | Expira em 19/12 (aviso da Anthropic); a validade não pode ser alterada | Criar chave nova e trocar o segredo antes disso, mesmo antes da virada |
 | Turnstile real | Widget de produção com os domínios cadastrados | Salvar `TURNSTILE_SECRET` em produção logo após publicar; testar leitura e cadastro (ação `interesse`) |
 | Leitura real com a chave Anthropic debitando crédito | Funcionou no teste em build anterior | Repetir com esta branch; conferir a chave do Worker de produção |
 | Aba de rede: o que sai do aparelho por fluxo | Não feito no teste | Registrar: leitura local, leitura com IA, login, cadastro de eventos |
@@ -16,7 +17,7 @@ Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. **Esta branc
 | Contadores | Ocultos (`CONTADORES = null`) | Nada |
 | Patrocinadores | Nenhum fictício; a aba Apoio mostra espaços vazios | Decidir se os espaços vazios ficam |
 | Eventos desligados em produção | `INTERESSE`, `AGENDA` e `INFORMATIVO` em "0"; testado localmente | Conferir que a aba não aparece |
-| Política de privacidade do cadastro | Rascunho no app | Revisão sua (e jurídica, se quiser) antes de ligar |
+| Política de privacidade do cadastro | Rascunho, marcado como tal no app | Revisão sua (e jurídica, se quiser) antes de ligar |
 
 ## Ligar a etapa 1 depois
 
@@ -28,10 +29,9 @@ Curadoria e medição são por API, com `Authorization: Bearer <ADMIN_TOKEN>` (a
 
 ## Se a virada falhar
 
-**Atenção:** o Cloudflare não permite `rollback` para uma versão anterior a uma migração de Durable Object.
-As branches antigas deste repositório não declaram o `CofreDO`, então é provável que o botão de rollback
-não volte à versão atual de produção. Antes de 04/01, confira em Workers > `certifica-lattes` > Bindings
-se a versão ativa já tem o binding `COFRE`.
+**Conferido no painel em 17/12:** a produção (versão `f49b3a46`, de 07/12) só tem os KV `LICENCAS` e `USO`,
+sem `COFRE`. A 3.0 traz a primeira migração de Durable Object, e o Cloudflare não permite `rollback`
+através dela. **Depois da virada não há volta pelo botão**; resta o plano abaixo, que precisa ser ensaiado no teste.
 
 1. Publicar com `MANUTENCAO = "1"`: interrompe leituras, login e cadastros sem apagar nada.
 2. Problema só nos eventos: `INTERESSE`, `AGENDA` e `INFORMATIVO` em "0" e publicar. Saída e exclusão continuam funcionando.

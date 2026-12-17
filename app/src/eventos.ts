@@ -40,6 +40,7 @@ const estados = (sel: string, vazio: string) => `<option value="">${vazio}</opti
 const sugestao = () => sugerirArea(exportable().flatMap(d => [...Object.values(d.fields).map(f => f.valor), d.meta?.resumo || '']));
 
 const POLITICA = `
+  <p><b>RASCUNHO, em revisão.</b> Este ainda não é o texto definitivo da política.</p>
   <p><b>Quem responde:</b> Vamberto Oliveira de Souza, desenvolvedor do CertificaR Acadêmico. <a href="${CONTATO_URL}" target="_blank" rel="noopener">Contato</a>.</p>
   <p><b>O que guardamos no cadastro de eventos:</b> o seu e-mail, as áreas que você marcou, o estado (se informar), a data e a versão do aceite e um código interno para o link de saída. Nenhum certificado, currículo ou dado lido deles entra neste cadastro.</p>
   <p><b>Para quê:</b> enviar avisos de eventos acadêmicos das suas áreas. A base é o seu consentimento.</p>
