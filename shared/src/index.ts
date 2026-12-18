@@ -12,3 +12,5 @@ export * from './demo';
 export * from './lattes';
 export * from './localRead';
 export * from './pilot';
+export * from './interesse';
+export * from './eventos';

@@ -25,6 +25,7 @@ import { buildDOCX } from './export/docx';
 import { saveBlob } from './export/download';
 import { render, go, alertsHTML, pendHTML, exportable } from './views';
 import { initSections, afterGuide, renderShare } from './sections';
+import { initEventos, iniciarEventos } from './eventos';
 
 /* ---------------- Arquivos ---------------- */
 async function addFiles(list: FileList | File[]) {
@@ -301,7 +302,8 @@ if (import.meta.env.VITE_PREVIEW !== '1') { try { registerSW({ immediate: true }
 $('#appVersion').textContent = APP_VERSION;
 render();
 initSections();
-checkHealth().then(render); // só consulta o serviço (saldo e venda); nenhum arquivo é enviado
+initEventos();
+checkHealth().then(() => { render(); iniciarEventos(); }); // só consulta o serviço (saldo e venda); nenhum arquivo é enviado
 addEventListener('cl:render', renderShare);
 // aviso ao fechar a aba com trabalho não exportado
 window.addEventListener('beforeunload', e => { if (S.docs.some(d => isReady(d) && !d.demo)) { e.preventDefault(); e.returnValue = ''; } });
