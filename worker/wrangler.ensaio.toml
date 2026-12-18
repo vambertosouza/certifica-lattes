@@ -1,0 +1,18 @@
+# DESCARTÁVEL: ensaio da primeira migração. Sem IDs: KV próprio, nunca o de produção. Valores fictícios.
+name = "certifica-lattes-ensaio"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+[observability]
+enabled = true
+[vars]
+VENDA = "1"
+CREDITOS_PADRAO = "50"
+LEITURAS_TESTE = "3"
+KIWIFY_TOKEN = "914d8627b8b6d0762a61ce5c"
+ADMIN_TOKEN = "18af9f75f11cf6bce5cf01c6d9847eb400012f7860dc8164"
+SAL_IP = "ensaio"
+[[kv_namespaces]]
+binding = "USO"
+[[kv_namespaces]]
+binding = "LICENCAS"
