@@ -1,11 +1,11 @@
 # Virada de 04/01/2027: checklist e volta
 
-Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. Branch publicada no teste em 17/12; saldo de 6 créditos preservado após a publicação.
+Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. Branch publicada no teste em 17/12; migração de saldo do KV e chave nova validadas no teste (ver abaixo).
 
 ## ⚠️ BLOQUEANTE para a virada
 
 - [ ] `TURNSTILE_SECRET` no Worker de produção. Sem ele, leitura e login são recusados.
-- [ ] Chave Anthropic nova em **produção e teste**, antes de **19/12**.
+- [x] Chave Anthropic nova em **produção e teste**, válida até **17/12/2027** (17/12).
 - [ ] Em 04/01: **reativar os builds** do `certifica-lattes` (desativados em 17/12) ou publicar manualmente.
       Antes de reativar, a `main` precisa conter a 3.0.
 - [ ] O comando de deploy tem `--var MANUTENCAO:1`: **a 3.0 nasce em manutenção**. Retirar só depois de conferir.
@@ -14,11 +14,11 @@ Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. Branch publi
 
 | Item | Estado | O que falta |
 |---|---|---|
-| Saldos dos compradores preservados | Só conferido no código (o cofre lê o KV antigo) | Validar no teste com um saldo vindo do KV; na virada, conferir a conta de conferência |
-| Código de e-mail ponta a ponta | Funcionou no teste em build anterior | Repetir com esta branch e conferir o nome do remetente |
-| Chave Anthropic de produção | Expira em 19/12 (aviso da Anthropic); a validade não pode ser alterada | Criar chave nova e trocar o segredo antes disso, mesmo antes da virada |
+| Saldos dos compradores preservados | Validado no teste com saldo vindo só do KV | Na virada, conferir a conta de conferência |
+| Código de e-mail ponta a ponta | Entrada por código concluída no teste com esta branch (17/12) | Conferir o nome do remetente |
+| Chaves Anthropic | Renovadas separadamente até 17/12/2027; antiga (Certifica Lattes) removida | Renovar antes de 17/12/2027 |
 | Turnstile real | Widget de produção com os domínios cadastrados | Salvar `TURNSTILE_SECRET` em produção logo após publicar; testar leitura e cadastro (ação `interesse`) |
-| Leitura real com a chave Anthropic debitando crédito | Funcionou no teste em build anterior | Repetir com esta branch; conferir a chave do Worker de produção |
+| Leitura real com a chave Anthropic debitando crédito | Validada no teste (ver abaixo) e, segundo o responsável, na produção | Repetir na conferência da virada |
 | Aba de rede: o que sai do aparelho por fluxo | Não feito no teste | Registrar: leitura local, leitura com IA, login, cadastro de eventos |
 | Aviso onde a IA recebe dados | Existe: confirmação antes de cada envio | Nada |
 | Textos do modelo pago | Busca no código: só "3 leituras grátis" com créditos | Conferir a página de venda na Kiwify |
@@ -41,9 +41,30 @@ Com `--var MANUTENCAO:1`: `/api/saude` mostrou manutenção e leitura desligada;
 eventos e métrica responderam 503. Republicado sem a variável: leitura ativa e saldo de 6 créditos, como antes.
 Não ensaiado: a primeira migração em um Worker sem `COFRE`, com saldos vindos só do KV.
 
+## Migração KV → 3.0 e chave nova no teste (17/12, horário de Recife)
+
+Conta fictícia `vambertoadm+kvteste@gmail.com`, com licença criada só no KV de teste (7 créditos, 0 usados).
+
+| Evidência | Resultado | Fonte |
+|---|---|---|
+| Saldo antes da leitura | 7 | responsável, na tela do app |
+| Leitura com IA (um PDF, `POST /api/ler` às 22:03:24) | `ok`, plano `pago`, 1 página, `claude-haiku-5-5`, 6193/2863 tokens, 12,2 s, sem repasse | Observability do Worker de teste |
+| Versão que atendeu | `a68d0c20`, criada pela troca do segredo `ANTHROPIC_API_KEY` às 21:45 | log e lista de implantações |
+| Saldo depois | 6, sem recarregar a aba | responsável |
+| Registro no KV depois da leitura | continuou 7 / 0: o débito foi para o `CofreDO` | painel do KV |
+| Registro no KV apagado | app continuou mostrando 6 créditos ao ser reaberto | painel do KV e app |
+
+Limpeza: removida só a chave `lic:08cf7262cc9dfa06328b83cef3cbd1eddd68558dd474ae62e8210b85f0277457`.
+Mantidas as outras duas licenças e a sessão de login `sessao3:2dabb6c4…` da conta fictícia (expira sozinha).
+A cópia no `CofreDO` foi preservada. Nada foi alterado na produção.
+
+Limites: o conteúdo do Durable Object não é lido direto no painel (a prova é o saldo no app); o plano gratuito
+guarda os logs por pouco tempo. A primeira migração em um Worker sem `COFRE` foi ensaiada à parte (abaixo).
+
 ## Se a virada falhar
 
-**Conferido no painel em 17/12:** a produção (versão `f49b3a46`, de 07/12) só tem os KV `LICENCAS` e `USO`,
+**Conferido no painel em 17/12:** a produção (código de 07/12, versão `f49b3a46`; a ativa, `cf5dd6f7`, só trocou a
+chave Anthropic) só tem os KV `LICENCAS` e `USO`,
 sem `COFRE`. O Cloudflare não permite `rollback` através da primeira migração de Durable Object:
 **depois da virada não há volta pelo botão**.
 
