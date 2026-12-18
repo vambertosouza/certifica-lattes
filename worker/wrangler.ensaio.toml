@@ -16,3 +16,9 @@ SAL_IP = "ensaio"
 binding = "USO"
 [[kv_namespaces]]
 binding = "LICENCAS"
+[[durable_objects.bindings]]
+name = "COFRE"
+class_name = "CofreDO"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CofreDO"]

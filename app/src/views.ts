@@ -1,7 +1,7 @@
 /** Telas do app (portadas da 1.0.0, com as novidades da 2.0). */
 import {
   FIELD_DEFS, ST_LABEL, VERIF_LABEL, VERIF_CLASS, NIVEL_LABEL, PARAMS, buildRows, pendencias, fieldState,
-  findDuplicates, fmtDate, rulesetLabel, type Alert,
+  findDuplicates, fmtDate, rulesetLabel, pilotDoc, pilotSummary, type Alert,
 } from '@cl/shared';
 import { S, $, esc, fmtSize, docById, isReady, recalc, ruleOf, type AppDoc } from './state';
 import { IMG_PAGES } from './io/files';
@@ -16,6 +16,7 @@ export function render() {
   S.docs.forEach(recalc);
   dups = findDuplicates(S.docs.filter(d => isReady(d) || d.status === 'analisando'));
   const analyzed = S.docs.filter(isReady).length, reviewed = S.docs.filter(d => d.reviewed).length;
+  queueMicrotask(() => dispatchEvent(new Event('cl:render')));
   const counts: Record<string, number | ''> = { enviar: S.docs.length, conferir: analyzed, revisar: reviewed, exportar: '' };
   $('#stepsNav').innerHTML = STEPS.map(([k, l], i) => `<button class="stepbtn" data-act="go" data-step="${k}" ${S.view === k ? 'aria-current="step"' : ''}><span class="n">${i + 1}</span>${l}${counts[k] !== '' && counts[k] ? ` <span class="ct">${counts[k]}</span>` : ''}</button>`).join('');
   $('#rulesBtn').setAttribute('aria-pressed', String(S.view === 'regras'));
@@ -28,7 +29,8 @@ export function render() {
   }
 }
 
-const canRead = () => (S.api.estado === 'ativa' || S.api.estado === 'simulada') && !S.blocked;
+const canAI = () => S.api.estado !== 'desligada' && !S.blocked && import.meta.env.VITE_PREVIEW !== '1';
+const aiButton = (d: AppDoc) => `<button class="btn sm ghost" data-act="analyze-ai" data-id="${d.id}" ${canAI() ? '' : 'disabled'}>Ler com IA (envia o conteúdo)</button>`;
 
 function statusChip(doc: AppDoc) {
   const m: Record<string, [string, string]> = {
@@ -47,21 +49,13 @@ function dupNotice(d: AppDoc) {
 }
 
 function integrationList() {
-  const est = S.api.estado;
-  const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
-  const leitura: [string, string] = PREVIEW ? ['conferir', 'Prévia de telas: a leitura por IA e os downloads funcionam só na versão publicada. Use a demonstração ou o preenchimento manual.']
-    : S.blocked ? ['erro', S.blocked]
-    : est === 'verificando' ? ['interpretacao', 'Conectando ao serviço de leitura…']
-    : est === 'ativa' && S.acesso.venda ? ['ok', S.acesso.token
-        ? `Disponível. ${S.acesso.restantes ?? '…'} crédito(s) de leitura na sua conta.`
-        : `Disponível para teste: ${S.acesso.testeRestantes ?? S.acesso.leiturasTeste} leitura(s) grátis. Depois, use créditos.`]
-    : est === 'ativa' ? ['ok', `Disponível. Até ${S.api.limiteDiario} leituras por dia${S.api.restantes !== null ? `; restam ${S.api.restantes} hoje` : ''}.`]
-    : est === 'simulada' ? ['conferir', 'Modo de teste: a leitura é simulada e não lê o documento de verdade.']
-    : est === 'desligada' ? ['erro', 'A leitura automática ainda não foi configurada. O preenchimento manual continua disponível.']
-    : ['erro', 'Sem conexão com o serviço de leitura. O preenchimento manual continua disponível.'];
   const pdf: [string, string] = S.pdfOk ? ['ok', 'Carregado no seu navegador'] : ['erro', 'Não carregou. Envie fotos ou imagens.'];
+  const ia: [string, string] = S.blocked ? ['erro', S.blocked]
+    : S.api.estado === 'offline' || S.api.estado === 'desligada' ? ['erro', 'Indisponível agora. A leitura no aparelho continua funcionando.']
+    : S.api.estado === 'simulada' ? ['conferir', 'Modo de teste: a leitura com IA é simulada.']
+    : ['interpretacao', S.acesso.venda ? (S.acesso.token ? `Opcional. ${S.acesso.restantes ?? '…'} crédito(s) na sua conta.` : `Opcional. ${S.acesso.testeRestantes ?? S.acesso.leiturasTeste} leitura(s) grátis; depois, créditos.`) : 'Opcional. Só envia um documento quando você autorizar.'];
   const li = (t: string, [c, l]: [string, string]) => `<li><span class="chip ${c}">${t}</span><span class="small">${esc(l)}</span></li>`;
-  return `<ul class="integr">${li('Leitura com IA', leitura)}${li('Leitor de PDF', pdf)}${li('Reconhecimento de texto', ['ok', 'No seu navegador, para fotos e PDFs digitalizados'])}${li('Exportação', ['ok', 'PDF, DOCX, CSV e JSON, direto no seu aparelho'])}</ul>`;
+  return `<ul class="integr">${li('Leitura no aparelho', ['ok', 'Padrão, sem usar créditos e sem envio'])}${li('Leitura com IA', ia)}${li('Leitor de PDF', pdf)}${li('Reconhecimento de texto', ['ok', 'No seu navegador, para fotos e PDFs digitalizados'])}${li('Exportação', ['ok', 'PDF, DOCX, CSV e JSON, direto no seu aparelho'])}</ul>`;
 }
 
 /** Painel de acesso: saldo, entrar com o e-mail da compra e link para comprar créditos. */
@@ -72,7 +66,7 @@ export function acessoPanel() {
   const msg = a.msg ? `<p class="small" role="status">${esc(a.msg)}</p>` : '';
   if (a.token) {
     return `<div class="panel stack" id="acesso"><h3>Sua conta</h3>
-      <p class="small"><b>${esc(a.email)}</b><br>${a.restantes ?? '…'} crédito(s) de leitura por IA. Cada documento analisado usa 1 crédito; se a leitura falhar, o crédito volta.</p>
+      <p class="small"><b>${esc(a.email)}</b><br>${a.restantes ?? '…'} crédito(s) de leitura por IA. Cada documento lido com IA usa 1 crédito; se a leitura falhar, o crédito volta.</p>
       ${msg}<div class="row">${a.linkCompra ? `<a class="btn" href="${esc(a.linkCompra)}" target="_blank" rel="noopener">Comprar mais créditos</a>` : ''}<button class="btn ghost sm" data-act="acesso-sair">Sair</button></div></div>`;
   }
   const teste = a.testeRestantes ?? a.leiturasTeste;
@@ -86,7 +80,7 @@ export function acessoPanel() {
         ${a.etapa === 'codigo' ? `<button class="btn ghost sm" type="button" data-act="acesso-voltar">Trocar e-mail</button>` : ''}</div>
       </form>`;
   return `<div class="panel stack" id="acesso"><h3>Leitura por IA</h3>
-    <p class="small">${teste > 0 ? `Você tem <b>${teste} leitura(s) grátis</b> para testar.` : 'Suas leituras grátis acabaram.'} Para continuar, compre um pacote de créditos na Kiwify e entre com o e-mail da compra. O preenchimento manual é sempre gratuito.</p>
+    <p class="small">${teste > 0 ? `Você tem <b>${teste} leitura(s) grátis</b> para testar.` : 'Suas leituras grátis acabaram.'} Para continuar usando a IA, compre um pacote de créditos na Kiwify e entre com o e-mail da compra. A leitura no aparelho e o preenchimento manual não usam créditos. Para entrar, o seu e-mail é enviado ao serviço.</p>
     ${msg}<div class="row">${comprar}</div>${form}</div>`;
 }
 
@@ -94,7 +88,7 @@ function renderEnviar() {
   const docs = S.docs;
   $('#v-enviar').innerHTML = `
   <div class="intro"><span class="eyebrow">Etapa 1 de 4</span><h1>Do certificado ao Lattes, campo por campo</h1>
-  <p class="muted">Envie certificados e declarações. O app lê cada documento, mostra de onde saiu cada dado, sugere a seção do Lattes e monta um guia com os campos prontos para copiar.</p></div>
+  <p class="muted">Envie certificados e declarações. O app lê cada documento no seu aparelho, mostra de onde saiu cada dado, sugere a seção do Lattes e monta um guia com os campos prontos para copiar.</p></div>
   <div class="grid2">
     <div class="stack">
       <label class="drop" id="drop" for="fileInput" tabindex="0">
@@ -105,7 +99,7 @@ function renderEnviar() {
       ${docs.some(d => d.demo) ? `<p class="demo-banner"><b>Demonstração:</b> os documentos marcados como exemplo são fictícios e já vêm com campos preenchidos para mostrar o fluxo. Nenhum arquivo foi lido. Exclua-os antes de exportar seus guias.</p>` : ''}
       ${docs.length ? `
       <div class="row" style="justify-content:space-between"><h2>Documentos (${docs.length})</h2>
-        <div class="row"><button class="btn primary" data-act="analyze-all" ${canRead() && docs.some(d => d.status === 'pronto') ? '' : 'disabled'}>Analisar todos</button>
+        <div class="row"><button class="btn primary" data-act="analyze-all" ${docs.some(d => d.status === 'pronto') ? '' : 'disabled'}>Ler todos no aparelho</button>
         <button class="btn danger" data-act="ask-delete-all">Excluir tudo</button></div></div>
       <div id="confirmDel"></div>
       <div class="doclist">${docs.map(docCard).join('')}</div>`
@@ -113,13 +107,14 @@ function renderEnviar() {
     </div>
     <div class="stack">
       <div class="notice"><h3>Para onde vão os seus arquivos</h3>
-        <p class="small">Os arquivos ficam no seu navegador. Ao clicar em <b>Analisar</b>, as páginas (como imagem) e o texto do documento vão para o serviço de leitura do Certifica Lattes, que os repassa à Anthropic (empresa dos EUA que faz o Claude) e devolve o resultado. Nada é guardado: o serviço registra só dados técnicos, sem nome nem conteúdo.</p>
-        <p class="small">O reconhecimento de texto de fotos roda no seu aparelho. O app não pede a senha do Lattes e não altera o seu currículo.</p></div>
+        <p class="small">A leitura padrão é feita no seu aparelho: <b>nenhum arquivo é enviado</b>. Ela usa regras simples, então confira os campos e complete o que faltar.</p>
+        <p class="small">Se quiser uma leitura mais precisa, use <b>Ler com IA</b> em um certificado. Só nesse caso, e depois de você confirmar, as páginas e o texto dele vão para o serviço do CertificaR e para a Anthropic (EUA). O serviço não guarda o conteúdo. Antes do envio, a Cloudflare pode fazer uma verificação contra robôs. A leitura com IA usa créditos.</p>
+        <p class="small">Se você comprar créditos e entrar na conta, o e-mail da compra e o saldo ficam registrados no serviço.</p></div>
       ${acessoPanel()}
       <div class="panel stack"><h3>Estado das integrações</h3>${integrationList()}</div>
       <div class="panel stack"><h3>Como funciona</h3>
         <ol class="small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
-          <li><b>Enviar:</b> escolha os arquivos e peça a leitura.</li>
+          <li><b>Enviar:</b> escolha os arquivos e clique em Ler.</li>
           <li><b>Conferir:</b> compare cada dado com o trecho e a página de origem e corrija o que precisar.</li>
           <li><b>Revisar enquadramento:</b> veja a seção sugerida, os campos do Lattes e as pendências, e marque como revisado.</li>
           <li><b>Exportar guia:</b> baixe o guia em PDF ou DOCX, ou os dados em CSV e JSON.</li></ol></div>
@@ -137,7 +132,7 @@ function docCard(d: AppDoc) {
     ${dupNotice(d)}
     <div class="row">
       ${busy ? `<button class="btn sm" data-act="stop" data-id="${d.id}">Parar</button>` : ''}
-      ${!busy && !d.demo && d.pages.length && d.status !== 'carregando' ? `<button class="btn sm ${d.status === 'pronto' ? 'primary' : ''}" data-act="analyze" data-id="${d.id}" ${canRead() ? '' : 'disabled'}>${['analisado', 'erro'].includes(d.status) ? 'Analisar de novo' : 'Analisar'}</button>` : ''}
+      ${!busy && !d.demo && d.pages.length && d.status !== 'carregando' ? `<button class="btn sm ${d.status === 'pronto' ? 'primary' : ''}" data-act="analyze" data-id="${d.id}">${['analisado', 'erro'].includes(d.status) ? 'Ler de novo' : 'Ler no aparelho'}</button>${aiButton(d)}` : ''}
       ${isReady(d) ? `<button class="btn sm" data-act="open-conf" data-id="${d.id}">Conferir</button>` : ''}
       ${!busy && !d.demo && ['pronto', 'erro'].includes(d.status) && d.pages.length ? `<button class="btn sm ghost" data-act="manual" data-id="${d.id}">Preencher manualmente</button>` : ''}
       ${!busy && !d.demo && d.pages.some(p => p.blob) ? `<button class="btn sm ghost" data-act="rotate" data-id="${d.id}" aria-label="Girar ${esc(d.name)} 90 graus">Girar</button>` : ''}
@@ -171,7 +166,7 @@ function renderConferir() {
       <div class="stack" style="min-width:0">
         <div class="panel stack"><h3>Documento</h3>${imgs.length ? `<div class="preview">${imgs.map(p => `<figure><img src="${p.url}" alt="Página ${p.n} de ${esc(d.name)}"><figcaption>Página ${p.n}</figcaption></figure>`).join('')}${d.pageCount > imgs.length ? `<p class="small muted">Prévia das ${IMG_PAGES} primeiras páginas.</p>` : ''}</div>` : '<p class="small muted">Sem prévia.</p>'}</div>
         <div class="panel stack" id="conf-alerts">${alertsHTML(d)}</div>
-        <div class="row">${!d.demo && d.status === 'analisado' ? `<button class="btn" data-act="analyze" data-id="${d.id}" ${canRead() ? '' : 'disabled'}>Analisar de novo</button>` : ''}<button class="btn primary" data-act="go" data-step="revisar">Revisar enquadramento</button></div>
+        <div class="row">${!d.demo && d.status === 'analisado' ? `<button class="btn" data-act="analyze" data-id="${d.id}">Ler de novo no aparelho</button>${aiButton(d)}` : ''}<button class="btn primary" data-act="go" data-step="revisar">Revisar enquadramento</button></div>
       </div></div></div></div>`;
 }
 
@@ -218,7 +213,7 @@ function renderRevisar() {
       ${alt ? `<div class="notice info"><p class="small"><b>Alternativa:</b> ${esc(alt.secao)} · ${esc(alt.subsecao)}. ${esc(d.cls.alternativa!.motivo)}</p><div><button class="btn sm" data-act="use-alt">Usar esta alternativa</button></div></div>` : ''}
     </div>
     ${rule ? paramsHTML(d, rule) : ''}
-    ${rule ? `<div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Campos do Lattes</h3><span class="small muted">Edite o valor se precisar. Use Copiar e cole no Lattes.</span></div>
+    ${rule ? `<div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Campos do Lattes</h3><span class="small muted">Edite o valor se precisar. Use Copiar e cole no Lattes.</span><button class="btn sm" data-act="copy-all">Copiar todos</button></div>
       <div class="tablewrap"><table><thead><tr><th scope="col">Campo do Lattes</th><th scope="col">Valor sugerido</th><th scope="col">Situação</th><th scope="col"><span class="sr">Copiar</span></th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr data-copyrow><td class="campo">${esc(r.campo)}</td><td class="val"><input type="text" id="row-${i}" data-bind="row-val" data-name="${esc(r.campo)}" value="${esc(r.valor)}" placeholder="${r.st === 'conferir' ? 'Precisa de conferência' : 'Não informado no documento'}" aria-label="${esc(r.campo)}">${r.dica ? `<div class="dica">${esc(r.dica)}</div>` : ''}</td><td><span class="chip ${r.st}">${ST_LABEL[r.st]}</span></td><td><button class="btn sm" data-act="copy" aria-label="Copiar ${esc(r.campo)}">Copiar</button></td></tr>`).join('')}
       </tbody></table></div></div>` : ''}
@@ -256,11 +251,13 @@ function renderExportar() {
       <div class="row">${can ? `<button class="btn sm" data-act="export" data-fmt="pdf" data-id="${d.id}">PDF</button><button class="btn sm" data-act="export" data-fmt="docx" data-id="${d.id}">DOCX</button>` : `<button class="btn sm" data-act="open-rev" data-id="${d.id}">Revisar</button>`}</div></div>`; }).join('')}
   </div></div>
   <div class="stack">
+  <div id="share"></div>
   <div class="panel stack"><h3>Guia consolidado</h3><p class="small muted">Um arquivo com índice e uma seção por certificado. ${ok.length} certificado(s) selecionado(s).</p>
     ${ok.some(d => d.demo) ? `<p class="demo-banner small">Há exemplos fictícios selecionados. O guia vai marcá-los como demonstração.</p>` : ''}
     <div class="row"><button class="btn primary" data-act="export" data-fmt="pdf" data-id="all" ${ok.length ? '' : 'disabled'}>Baixar PDF</button><button class="btn" data-act="export" data-fmt="docx" data-id="all" ${ok.length ? '' : 'disabled'}>Baixar DOCX</button></div></div>
   <div class="panel stack"><h3>Dados estruturados</h3><p class="small muted">Os mesmos certificados selecionados, para planilha (CSV) ou outros sistemas (JSON). O JSON traz também a versão das regras, o modelo de IA e a data da revisão de cada análise.</p>
     <div class="row"><button class="btn" data-act="export-data" data-fmt="csv" ${ok.length ? '' : 'disabled'}>Baixar CSV</button><button class="btn" data-act="export-data" data-fmt="json" ${ok.length ? '' : 'disabled'}>Baixar JSON</button></div></div>
+  ${pilotPanel()}
   </div></div>`}`;
 }
 
@@ -285,4 +282,22 @@ function renderRegras() {
       <label class="full">Campos (uma linha por campo: Nome = valor | dica). Variáveis: ${['{' + FIELD_DEFS.map(f => f.k).join('}, {') + '}', '{ano}, {ano_inicio}, {ano_fim}, {carga_horas}, {titulo_lattes}, {texto_complementar}', Object.keys(PARAMS).map(k => '{' + k + '}').join(', ')].join(', ')}
         <textarea id="r-${i}-cps" class="mono" data-bind="rule-prop" data-i="${i}" data-prop="campos" rows="${r.campos.length + 1}">${esc(r.campos.map(c => `${c.nome} = ${c.valor}${c.dica ? ' | ' + c.dica : ''}`).join('\n'))}</textarea></label>
     </div></details></div>`).join('')}</div>`;
+}
+
+/** Indicadores do piloto calculados com os documentos revisados desta sessão. */
+function pilotPanel() {
+  const docs = S.docs.filter(d => !d.demo).map(pilotDoc).filter((x): x is NonNullable<typeof x> => !!x);
+  if (!docs.length) return '';
+  const s = pilotSummary(docs);
+  const pct = (v: number | null) => v === null ? '—' : `${String(v).replace('.', ',')}%`;
+  const nome = (k: string) => FIELD_DEFS.find(f => f.k === k)?.l || k;
+  return `<div class="panel stack"><h3>Indicadores do piloto</h3><p class="small muted">Calculados com os ${s.documentos} documento(s) lidos pela IA e revisados nesta sessão. A sua revisão é o gabarito: cada campo corrigido conta como erro da leitura. O JSON exportado leva esses dados.</p>
+    <div class="tablewrap"><table><tbody>
+      <tr><td class="campo">Campos mantidos sem correção</td><td>${pct(s.precisaoCampos)} <span class="small muted">(meta ≥ 95%)</span></td></tr>
+      <tr><td class="campo">Seção sugerida mantida</td><td>${pct(s.acuraciaSecao)} <span class="small muted">(meta ≥ 90%)</span></td></tr>
+      <tr><td class="campo">Leituras repassadas ao modelo maior</td><td>${pct(s.taxaRepasse)}</td></tr>
+      <tr><td class="campo">Tempo médio da leitura</td><td>${s.leituraMediaS === null ? '—' : String(s.leituraMediaS).replace('.', ',') + ' s'}</td></tr>
+      <tr><td class="campo">Do envio à revisão (mediana)</td><td>${s.ateRevisaoMedianaS === null ? '—' : Math.round(s.ateRevisaoMedianaS / 60 * 10) / 10 + ' min'}</td></tr>
+      ${s.camposMaisCorrigidos.length ? `<tr><td class="campo">Campos mais corrigidos</td><td>${s.camposMaisCorrigidos.map(([k, n]) => `${esc(nome(k))} (${n})`).join(', ')}</td></tr>` : ''}
+    </tbody></table></div></div>`;
 }

@@ -59,11 +59,17 @@ export function normalizeAI(out: AIOutput, rules: Rule[]): Normalized {
 }
 
 /** Aplica uma leitura normalizada a uma análise, zerando correções anteriores. */
-export function applyAI(doc: Analysis, out: AIOutput, rules: Rule[], extra: { modelo?: string; versaoRegras?: string } = {}): Analysis {
+export function applyAI(doc: Analysis, out: AIOutput, rules: Rule[], extra: { modelo?: string; versaoRegras?: string; leituraMs?: number; repassado?: boolean } = {}): Analysis {
   const n = normalizeAI(out, rules);
   doc.meta = n.meta; doc.fields = n.fields; doc.cls = n.cls; doc.aiAlerts = n.aiAlerts;
   doc.overrides = {}; doc.reviewed = false; doc.reviewedAt = undefined; doc.complEdited = false;
   doc.modelo = extra.modelo; doc.versaoRegras = extra.versaoRegras;
+  doc.leituraOriginal = {
+    campos: Object.fromEntries(Object.entries(n.fields).map(([k, f]) => [k, { valor: f.valor, status: f.status }])),
+    regra: n.cls.regra, parametros: { ...n.cls.parametros },
+    confianca_extracao: n.meta.confianca_extracao || '', confianca: n.cls.confianca, repassado: extra.repassado,
+  };
+  doc.tempos = { ...doc.tempos, lidoEm: new Date().toISOString(), leituraMs: extra.leituraMs };
   doc.complementar = suggestComplementar(doc);
   return doc;
 }

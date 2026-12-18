@@ -12,14 +12,18 @@ function load(): Promise<any> {
   return loader;
 }
 
-export async function getTurnstileToken(): Promise<string | undefined> {
+export async function getTurnstileToken(acao = 'ler'): Promise<string | undefined> {
   if (!SITEKEY) return undefined;
   const ts = await load();
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;bottom:12px;right:12px;z-index:30';
   document.body.appendChild(box);
+  let widgetId: string | undefined;
   try {
     return await new Promise<string>((res, rej) => {
-      ts.render(box, { sitekey: SITEKEY, appearance: 'interaction-only', callback: res, 'error-callback': () => rej(new Error('verificação falhou')) });
+      widgetId = ts.render(box, { sitekey: SITEKEY, action: acao, appearance: 'interaction-only', callback: res, 'error-callback': () => rej(new Error('verificação falhou')) });
     });
-  } finally { setTimeout(() => box.remove(), 500); }
+  } finally {
+    if (widgetId !== undefined) ts.remove(widgetId);
+    box.remove();
+  }
 }
