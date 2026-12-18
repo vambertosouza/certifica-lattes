@@ -1,6 +1,6 @@
 # Virada de 04/01/2027: checklist e volta
 
-Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. **Esta branch ainda não foi publicada no teste.**
+Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. Branch publicada no teste em 17/12; saldo de 6 créditos preservado após a publicação.
 
 ## Checklist
 
