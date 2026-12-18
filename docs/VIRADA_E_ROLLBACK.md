@@ -27,6 +27,12 @@ Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. Branch publi
 Curadoria e medição são por API, com `Authorization: Bearer <ADMIN_TOKEN>` (ainda não há tela):
 `GET /api/admin/interesse`, `GET|POST /api/admin/eventos`, `POST /api/admin/informativo` (sem `"enviar": true` só simula).
 
+## Ensaio do plano B no teste (17/12)
+
+Com `--var MANUTENCAO:1`: `/api/saude` mostrou manutenção e leitura desligada; saldo, leitura, código de acesso,
+eventos e métrica responderam 503. Republicado sem a variável: leitura ativa e saldo de 6 créditos, como antes.
+Não ensaiado: a primeira migração em um Worker sem `COFRE`, com saldos vindos só do KV.
+
 ## Se a virada falhar
 
 **Conferido no painel em 17/12:** a produção (versão `f49b3a46`, de 07/12) só tem os KV `LICENCAS` e `USO`,
