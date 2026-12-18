@@ -187,8 +187,8 @@ export async function enviarCodigoEmail(apiKey: string, remetente: string, para:
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        from: remetente, to: [para], subject: `Seu código do Certifica Lattes: ${codigo}`,
-        text: `Seu código de acesso ao Certifica Lattes é ${codigo}.\n\nEle vale por 5 minutos. Se você não pediu este código, ignore este e-mail.`,
+        from: remetente, to: [para], subject: `Seu código do CertificaR Acadêmico: ${codigo}`,
+        text: `Seu código de acesso ao CertificaR Acadêmico é ${codigo}.\n\nEle vale por 5 minutos. Se você não pediu este código, ignore este e-mail.`,
       }),
     });
     return r.ok;

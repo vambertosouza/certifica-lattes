@@ -416,7 +416,7 @@ async function route(req: Request, env: Env, deps: Deps = {}): Promise<Response>
     return json({ ok: false, codigo: 'nao_encontrado', mensagem: 'Rota não encontrada.' }, 404);
   }
   if (env.ASSETS) return env.ASSETS.fetch(req);
-  return new Response('Certifica Lattes: serviço de leitura.', { status: 200 });
+  return new Response('CertificaR Acadêmico: serviço de leitura.', { status: 200 });
 }
 
 /** Limita rajadas antes de ler o corpo; limites financeiros usam o CofreDO. */
