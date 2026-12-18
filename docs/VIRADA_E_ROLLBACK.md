@@ -2,6 +2,14 @@
 
 Estado em 17/12/2026. "Teste" é o Worker `certifica-lattes-teste`. Branch publicada no teste em 17/12; saldo de 6 créditos preservado após a publicação.
 
+## ⚠️ BLOQUEANTE para a virada
+
+- [ ] `TURNSTILE_SECRET` no Worker de produção. Sem ele, leitura e login são recusados.
+- [ ] Chave Anthropic nova em **produção e teste**, antes de **19/12**.
+- [ ] Em 04/01: **reativar os builds** do `certifica-lattes` (desativados em 17/12) ou publicar manualmente.
+      Antes de reativar, a `main` precisa conter a 3.0.
+- [ ] O comando de deploy tem `--var MANUTENCAO:1`: **a 3.0 nasce em manutenção**. Retirar só depois de conferir.
+
 ## Checklist
 
 | Item | Estado | O que falta |
