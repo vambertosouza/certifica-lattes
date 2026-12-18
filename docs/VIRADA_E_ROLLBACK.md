@@ -36,14 +36,41 @@ Não ensaiado: a primeira migração em um Worker sem `COFRE`, com saldos vindos
 ## Se a virada falhar
 
 **Conferido no painel em 17/12:** a produção (versão `f49b3a46`, de 07/12) só tem os KV `LICENCAS` e `USO`,
-sem `COFRE`. A 3.0 traz a primeira migração de Durable Object, e o Cloudflare não permite `rollback`
-através dela. **Depois da virada não há volta pelo botão**; resta o plano abaixo, que precisa ser ensaiado no teste.
+sem `COFRE`. O Cloudflare não permite `rollback` através da primeira migração de Durable Object:
+**depois da virada não há volta pelo botão**.
 
-1. Publicar com `MANUTENCAO = "1"`: interrompe leituras, login e cadastros sem apagar nada.
-2. Problema só nos eventos: `INTERESSE`, `AGENDA` e `INFORMATIVO` em "0" e publicar. Saída e exclusão continuam funcionando.
-3. Problema no app novo: corrigir e publicar de novo, mantendo o `CofreDO`.
-4. Voltar ao app antigo só com um pacote que continue declarando o `CofreDO` e leia os saldos dele.
-   **Esse pacote ainda não existe.** Publicar o código antigo como está mostraria saldos desatualizados.
-5. Nunca criar migração que apague a classe `CofreDO`: saldos e cadastros de interesse ficam nela.
+### O que acontece no primeiro deploy
+
+- São criados a classe/namespace `CofreDO` (migração `v1`) e os bindings novos. O KV não é alterado nem copiado.
+- Cada saldo é lido do KV na primeira consulta; na primeira escrita passa a valer a cópia no `CofreDO`.
+  Daí em diante o KV fica desatualizado.
+- Se o deploy falhar, a versão anterior continua ativa.
+- Riscos: `TURNSTILE_SECRET` ainda não existe em produção (leitura e login seriam recusados); escrita recente no KV
+  pode demorar a propagar; a manutenção também recusa o webhook da Kiwify, então conferir as vendas do período.
+
+### Caminho de volta
+
+1. `MANUTENCAO = "1"`: interrompe tudo em `/api/` (menos a saúde) sem apagar dados.
+2. Problema no app novo: corrigir e publicar de novo sobre a 3.0.
+3. Voltar à tela antiga: publicar `seguranca/login-erros-limites-20261207`, que declara o `CofreDO`.
+   Os links de saída do cadastro de eventos deixam de funcionar nessa versão.
+4. **Não** publicar versão sem `CofreDO`: ela mostraria os saldos antigos do KV.
+5. Nunca criar migração que apague a classe `CofreDO`.
+
+### Ensaio local (workerd, 17/12; não é o Cloudflare real)
+
+| Passo | Código | Saldo |
+|---|---|---|
+| 1. Compra de 50 sem DO | `previa-de-links-sobre-producao-20261207` | 50 no KV |
+| 2. Primeira leitura com DO, +1 | esta branch | 51 |
+| 3. Volta com DO, +1 | `seguranca/login-erros-limites-20261207` | 52 |
+| 4. Sem DO de novo, +1 | código do passo 1 | 51 (perdeu o que estava no DO) |
+
+## Builds do projeto de produção
+
+- Ramificação de produção: `main` (versão 2.0.0, **sem venda**). Comando: `cd worker && npx wrangler deploy --var MANUTENCAO:1`.
+  **Qualquer push na `main` publicaria a versão grátis sobre a paga** (a 2.0.0 ignora `MANUTENCAO`).
+- Branches fora da `main` rodam `npx wrangler preview`, que falha por não haver bloco `previews` na configuração.
+- Na virada, o `--var MANUTENCAO:1` faz a 3.0 subir em manutenção; retirar para abrir.
 
 Referência: <https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/>
