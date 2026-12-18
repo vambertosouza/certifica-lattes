@@ -74,7 +74,20 @@ sem `COFRE`. O Cloudflare não permite `rollback` através da primeira migraçã
 | 3. Volta com DO, +1 | `seguranca/login-erros-limites-20261207` | 52 |
 | 4. Sem DO de novo, +1 | código do passo 1 | 51 (perdeu o que estava no DO) |
 
+### Ensaio no Cloudflare (17/12, Worker descartável, já apagado)
+
+| Passo | Bindings / código | Resultado |
+|---|---|---|
+| 1. Compra de 50 | pago anterior, só KV | 50 gravados no KV |
+| 2. Publicar a 3.0 (primeira migração `v1`) | `COFRE` criado, mesmo KV | leu 50, +1 = **51**; KV continuou com 50 |
+| 3. Publicar `seguranca/login-erros-limites-20261207` | mesmo `CofreDO` | leu 51, +1 = **52** |
+
+Não coberto: Turnstile, login por e-mail, leitura com IA, domínio próprio e tráfego real.
+As publicações do ensaio e a exclusão não tocaram a produção nem o Worker de teste.
+
 ## Builds do projeto de produção
+
+**Desativados em 17/12.** Reativar em 04/01 (ver itens bloqueantes).
 
 - Ramificação de produção: `main` (versão 2.0.0, **sem venda**). Comando: `cd worker && npx wrangler deploy --var MANUTENCAO:1`.
   **Qualquer push na `main` publicaria a versão grátis sobre a paga** (a 2.0.0 ignora `MANUTENCAO`).
