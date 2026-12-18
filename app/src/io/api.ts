@@ -12,10 +12,9 @@ export async function checkHealth(): Promise<void> {
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json() as {
       leitura: 'ativa' | 'simulada' | 'desligada'; limiteDiario: number; turnstile: boolean;
-      interesse?: boolean; agenda?: boolean; venda?: boolean; ativacao?: 'email' | 'codigo'; linkCompra?: string; leiturasTeste?: number; testeRestantes?: number;
+      venda?: boolean; ativacao?: 'email' | 'codigo'; linkCompra?: string; leiturasTeste?: number; testeRestantes?: number;
     };
     S.api.estado = j.leitura; S.api.limiteDiario = j.limiteDiario; S.api.turnstile = j.turnstile;
-    S.flags = { interesse: !!j.interesse, agenda: !!j.agenda };
     const a = S.acesso;
     a.venda = !!j.venda; a.ativacao = j.ativacao || 'email'; a.linkCompra = /^https:\/\//.test(j.linkCompra || '') ? j.linkCompra! : '';
     a.leiturasTeste = j.leiturasTeste || 0; a.testeRestantes = j.testeRestantes ?? null;

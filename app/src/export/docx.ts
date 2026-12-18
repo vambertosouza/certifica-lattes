@@ -12,7 +12,7 @@ export async function buildDOCX(model: GuideEntry[]): Promise<Blob> {
   const pb='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
   const cell=(t,{b=false,fill='',w=0}={})=>`<w:tc><w:tcPr>${w?`<w:tcW w:w="${w}" w:type="dxa"/>`:''}${fill?`<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`:''}</w:tcPr>${p(t,{b})}</w:tc>`;
   const table=(head,rows,widths)=>`<w:tbl><w:tblPr><w:tblStyle w:val="Grade"/><w:tblW w:w="5000" w:type="pct"/></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid><w:tr>${head.map((h,i)=>cell(h,{b:true,fill:'EAF1F8',w:widths[i]})).join('')}</w:tr>${rows.map(r=>`<w:tr>${r.map((c,i)=>cell(c,{b:i===0,w:widths[i]})).join('')}</w:tr>`).join('')}</w:tbl>${p('')}`;
-  let body=p(`CertificaR Acadêmico v${APP_VERSION} · desenvolvido por Vamberto Oliveira de Souza`,{b:true,color:'0F7F54'})+p(model.length>1?'Guia consolidado de cadastro no Currículo Lattes':'Guia de cadastro no Currículo Lattes',{style:'Title'})+p(`Gerado em ${gen}. ${model.length} certificado(s).`,{color:'4B5F78'})+p(AVISO,{color:'4B5F78'})+p(AVISO_INDEPENDENTE,{color:'4B5F78'});
+  let body=p(`Certifica Lattes v${APP_VERSION} · desenvolvido por Vamberto Oliveira de Souza`,{b:true,color:'0F7F54'})+p(model.length>1?'Guia consolidado de cadastro no Currículo Lattes':'Guia de cadastro no Currículo Lattes',{style:'Title'})+p(`Gerado em ${gen}. ${model.length} certificado(s).`,{color:'4B5F78'})+p(AVISO,{color:'4B5F78'})+p(AVISO_INDEPENDENTE,{color:'4B5F78'});
   if (model.some(m=>m.demo)) body+=p('Atenção: este guia contém exemplos fictícios da demonstração do app.',{b:true,color:'8F5400'});
   if (model.length>1){ body+=p('Índice',{style:'Heading1'}); model.forEach((m,i)=>body+=p(`${i+1}. ${m.titulo}`)); }
   model.forEach((m,i)=>{

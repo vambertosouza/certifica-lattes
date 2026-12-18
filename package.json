@@ -1,8 +1,8 @@
 {
   "name": "certifica-lattes",
-  "version": "3.0.0",
+  "version": "2.0.0-alpha.1",
   "private": true,
-  "description": "CertificaR Acadêmico 3.0 — plataforma de apoio à classificação de documentos acadêmicos para o Currículo Lattes",
+  "description": "Certifica Lattes 2.0 — plataforma de apoio à classificação de documentos acadêmicos para o Currículo Lattes",
   "author": "Vamberto Oliveira de Souza",
   "license": "UNLICENSED",
   "workspaces": [

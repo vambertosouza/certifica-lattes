@@ -45,8 +45,6 @@ export const S = {
   rs: loadRules(),
   api: { estado: 'verificando' as ApiState, limiteDiario: 0, restantes: null as number | null, turnstile: false },
   pdfOk: true,
-  /** Recursos que o serviço informa como ligados. Desligados, não aparecem. */
-  flags: { interesse: false, agenda: false },
   /** Venda pela Kiwify: acesso com o e-mail da compra e saldo de créditos. */
   acesso: {
     venda: false, ativacao: 'email' as 'email' | 'codigo', linkCompra: '', leiturasTeste: 0, testeRestantes: null as number | null,

@@ -65,11 +65,3 @@ Antes de publicar, configurar e testar Resend, validar migração e concorrênci
 A preparação do Worker certifica-lattes-teste está descrita em [Ambiente de teste](AMBIENTE_DE_TESTE.md), usando configuração própria sem IDs de KV de produção. A preparação não significa que os testes no Cloudflare foram concluídos.
 
 O ambiente simulado foi implantado e aberto no navegador. O domínio Resend está pending; a inclusão dos registros está bloqueada pela transição do Registro.br. Os IDs da primeira implantação e o ponto de retomada estão em AMBIENTE_DE_TESTE.md. Não confundir esta publicação de teste com atualização de produção.
-
-## 2.0.0-alpha.1-previa1: só a pré-visualização de links (07/12/2026)
-
-Branch `previa-de-links-sobre-producao-20261207`, a partir do commit `cbb0b50`, que ainda não tem login por código obrigatório nem o cofre (`COFRE`), como a publicação observada na Cloudflare (bindings: KV `LICENCAS` e `USO`). Única mudança funcional: tags Open Graph/Twitter Card em `app/index.html` e `app/public/og-image.png`. A equivalência integral com produção não foi comprovada.
-
-## 3.0.0 com a revisão de login (16/12/2026)
-
-Branch `certificar-3.0-paga-seguranca`: a 3.0 (PR #5) somada à revisão do PR #3. Nada foi publicado. Antes de publicar, seguir o corte em manutenção descrito em [Segurança](SEGURANCA_20261207.md).

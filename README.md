@@ -1,9 +1,4 @@
-# CertificaR Acadêmico 3.0
-
-Cinco seções: Início, Certificados → Lattes, Diagnóstico do Lattes, Gerar currículo e Apoio.
-A leitura de certificados, o diagnóstico e a geração de currículo são feitos no aparelho. A leitura com IA
-é opcional e só envia o documento depois de confirmação. Chave Pix, patrocinadores e contadores ficam em
-`app/src/config.ts`, vazios até o autor definir.
+# Certifica Lattes 2.0
 
 **Versão paga recuperada:** este ramo contém app, shared, worker e o módulo de licenças/créditos. Consulte [Controle de versões e publicação](docs/CONTROLE_DE_VERSOES.md) antes de editar ou publicar. A versão em produção deve ser identificada também pelo commit e pela implantação, não apenas pelo número 2.0.0-alpha.1.
 
@@ -13,7 +8,7 @@ Evolução do programa registrado no INPI sob o nº BR 51 2026 010520-0.
 © 2026 Vamberto Oliveira de Souza. Todos os direitos reservados. Preenchimento manual gratuito; leitura por IA com teste e créditos pagos. É proibido copiar,
 modificar ou redistribuir este código sem autorização do autor.
 
-Versão: **3.0.0** · Base de regras: **2.0.0**
+Versão: **2.0.0-alpha.1** · Base de regras: **2.0.0**
 
 ## Como o projeto está organizado
 

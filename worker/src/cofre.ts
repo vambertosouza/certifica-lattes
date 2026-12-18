@@ -10,7 +10,6 @@ import {
   type Store, type Licenca, type ResultadoWebhook, aplicarEventoKiwify, conferirCodigo, gerarCodigo, getLic,
   novaLic, podeEnviar, putLic, saldo, testeAjustar, testeUsados,
 } from './licencas';
-import { aplicarBase, type Base, type OpBase } from './base';
 
 export type Op =
   | { tipo: 'reservarLimite'; pessoa: string; limitePessoa: number; limiteGlobal: number }
@@ -131,10 +130,7 @@ type Registro = { v: string | null; ate?: number };
 export class CofreDO {
   private naFila = fila();
   private store: Store;
-  private base: Base;
   constructor(state: DurableObjectState, env: { LICENCAS?: KVNamespace }) {
-    // Cadastro de interesse e eventos: só o armazenamento desta instância, sem o KV das licenças.
-    this.base = state.storage as unknown as Base;
     this.store = {
       get: async k => {
         const r = await state.storage.get<Registro>(k);
@@ -147,8 +143,8 @@ export class CofreDO {
     };
   }
   async fetch(req: Request): Promise<Response> {
-    const op = await req.json() as Op | OpBase;
-    const v = await this.naFila<unknown>(() => op.tipo.startsWith('int.') ? aplicarBase(this.base, op as OpBase) : aplicarOp(this.store, op as Op));
+    const op = await req.json() as Op;
+    const v = await this.naFila(() => aplicarOp(this.store, op));
     return Response.json({ v });
   }
 }
