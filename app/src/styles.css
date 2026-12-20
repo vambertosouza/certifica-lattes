@@ -376,3 +376,4 @@ nav.tabs{margin-left:auto}
 header.top .wrap{gap:10px 12px} nav.tabs{gap:2px} nav.tabs button{padding:9px 10px}
 .install.show{order:4}
 nav.tabs button[hidden]{display:none}
+footer .assinatura{flex-basis:100%;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}footer .assinatura a{display:inline-block;line-height:0}footer .assinatura img{display:block;width:140px;height:auto}footer .assinatura p{margin:0}
