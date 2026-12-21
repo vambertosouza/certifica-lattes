@@ -48,6 +48,7 @@
         <button data-act="tab" data-tab="diagnostico">Diagnóstico do Lattes<span class="tag-new">novo</span></button>
         <button data-act="tab" data-tab="curriculo">Gerar currículo<span class="tag-new">novo</span></button>
         <button data-act="tab" data-tab="apoio">Apoio<span class="tag-new">novo</span></button>
+        <button data-act="tab" data-tab="eventos" id="tabEventos" hidden>Eventos</button>
       </nav>
       <button class="btn sm install" id="installBtn" data-act="install">Instalar app</button>
       <button class="iconbtn" data-act="fav" aria-label="Salvar nos favoritos" title="Salvar nos favoritos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
@@ -122,6 +123,11 @@
       <div class="stack" style="gap:6px"><span class="eyebrow">Novo na 3.0</span><h1>Apoio</h1><p class="lead">Instituições e empresas que acreditam no projeto podem apoiar e ter a marca aqui.</p></div>
       <div class="stack" id="apoioCards" style="gap:20px"></div>
     </div>
+
+    <div id="t-eventos" class="stack" hidden>
+      <div class="stack" style="gap:6px"><h1>Eventos acadêmicos</h1></div>
+      <div class="stack" id="evOut" style="gap:20px"></div>
+    </div>
   </main>
 
   <footer><div class="wrap stack" style="gap:8px">
@@ -130,12 +136,17 @@
     <p class="small"><b>Ferramenta independente:</b> não é serviço oficial do CNPq nem é certificado por ele. Não acessa a Plataforma Lattes, não pede sua senha e não altera seu currículo. As sugestões são interpretações apoiadas em manuais, não regras oficiais.</p>
     <p class="small" id="footSponsors"></p>
     <p class="small">Seus certificados e o seu currículo ficam salvos só neste navegador. <button class="linkbtn" data-act="ask-wipe">Apagar tudo</button> <span id="wipeBox"></span></p>
+    <div class="assinatura">
+      <a href="https://vambertosouza.pages.dev" target="_blank" rel="noopener" aria-label="Vamberto Souza, site pessoal"><img src="/assinatura-vamberto-souza.svg" alt="Vamberto Souza" width="140" height="37" loading="lazy"></a>
+      <p class="small">Inovação aplicada à sustentabilidade.</p>
+    </div>
   </div></footer>
   <div class="modal-bg" id="rateModal" hidden role="dialog" aria-modal="true" aria-labelledby="rateTitle"><div class="modal stack">
     <h2 id="rateTitle">O CertificaR ajudou?</h2>
     <div class="stars" id="stars" role="radiogroup" aria-label="Nota de 1 a 5"><button type="button" role="radio" aria-checked="false" aria-label="1 de 5" data-act="star" data-n="1">★</button><button type="button" role="radio" aria-checked="false" aria-label="2 de 5" data-act="star" data-n="2">★</button><button type="button" role="radio" aria-checked="false" aria-label="3 de 5" data-act="star" data-n="3">★</button><button type="button" role="radio" aria-checked="false" aria-label="4 de 5" data-act="star" data-n="4">★</button><button type="button" role="radio" aria-checked="false" aria-label="5 de 5" data-act="star" data-n="5">★</button></div>
     <label class="small">Comentário (opcional)<textarea id="rateComment" rows="3" maxlength="500"></textarea></label>
-    <p class="small muted">A avaliação fica salva só neste aparelho. Para mandar ao desenvolvedor, use a página de <a href="https://vambertosouza.pages.dev/sobre/#contato" target="_blank" rel="noopener">contato</a>.</p>
+    <label class="ck" id="rateInvite" hidden><input type="checkbox" id="rateEventos"> Quero receber eventos da minha área por e-mail</label>
+    <p class="small muted"><span id="rateNote">A avaliação fica salva só neste aparelho.</span> Para mandar ao desenvolvedor, use a página de <a href="https://vambertosouza.pages.dev/sobre/#contato" target="_blank" rel="noopener">contato</a>.</p>
     <div class="row end"><button class="btn ghost" data-act="rate-skip">Agora não</button><button class="btn primary" id="rateSend" data-act="rate-send" disabled>Salvar avaliação</button></div>
   </div></div>
   <div id="toast" role="status" aria-live="polite" hidden></div>

@@ -14,6 +14,8 @@ O CertificaR Acadêmico substitui o Certifica Lattes. Nada vai para produção a
 - [ ] Desativar o webhook de teste na Kiwify.
 - [ ] Separar uma conta de produção com créditos para a conferência.
 
+Checklist completo e plano de volta: [VIRADA_E_ROLLBACK.md](VIRADA_E_ROLLBACK.md).
+
 ## No dia
 1. Entrar em manutenção e anotar o saldo da conta de conferência.
 2. Gerar o app com `VITE_TURNSTILE_SITEKEY` e publicar no Worker `certifica-lattes` com `worker/wrangler.toml`.
