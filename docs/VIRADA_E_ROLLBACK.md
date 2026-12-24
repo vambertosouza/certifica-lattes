@@ -8,7 +8,7 @@ Atualizado em 24/12/2026; os ensaios abaixo são de 17/12. "Teste" é o Worker `
 - [ ] Gerar o app com `VITE_TURNSTILE_SITEKEY` do widget "Certifica Lattes - producao". Sem ela, a leitura é recusada.
 - [ ] Incluir a correção do Turnstile (PR #11) na versão que vai ao ar.
 - [x] Chave Anthropic nova em **produção e teste**, válida até **17/12/2027** (17/12).
-- [ ] Em 04/01: conferir o estado dos **builds** do `certifica-lattes` (ver o fim deste documento) ou publicar manualmente.
+- [ ] Em 04/01: **reativar os builds** do `certifica-lattes` (desativados para a `main`) ou publicar manualmente.
       Antes de publicar pela `main`, ela precisa conter a 3.0.
 - [ ] O comando de deploy tem `--var MANUTENCAO:1`: **a 3.0 nasce em manutenção**. Retirar só depois de conferir.
 
@@ -126,9 +126,10 @@ As publicações do ensaio e a exclusão não tocaram a produção nem o Worker 
 
 ## Builds do projeto de produção
 
-**Registrados como desativados em 17/12, mas ainda rodam:** em 24/12, cada envio a branches fora da `main` disparou um build do
-`certifica-lattes`. Todos falharam e a produção não mudou. O estado do build da `main` **não foi conferido**: verificar no
-painel (Workers > `certifica-lattes` > Settings > Builds) e, até lá, tratar a `main` como se publicasse sozinha.
+**Desativados para a `main`** (conferido no painel em 24/12: Configurações > Build > "Desativar builds" ligada; o repositório
+continua conectado). Envios para a `main` não iniciam builds. Reativar em 04/01 só se for publicar por ela.
+A opção não alcança as outras branches: cada envio nelas ainda dispara um build, que falha sem mudar a produção.
+Também não bloqueia publicações manuais pelo Wrangler.
 
 - Ramificação de produção: `main` (versão 2.0.0, **sem venda**). Comando: `cd worker && npx wrangler deploy --var MANUTENCAO:1`.
   **Qualquer push na `main` publicaria a versão grátis sobre a paga** (a 2.0.0 ignora `MANUTENCAO`).
