@@ -19,7 +19,7 @@ Atualizado em 24/12/2026; os ensaios abaixo são de 17/12. "Teste" é o Worker `
 | Saldos dos compradores preservados | Validado no teste com saldo vindo só do KV | Na virada, conferir a conta de conferência |
 | Código de e-mail ponta a ponta | Entrada por código concluída no teste com esta branch (17/12) | Conferir o nome do remetente |
 | Chaves Anthropic | Renovadas separadamente até 17/12/2027; antiga (Certifica Lattes) removida | Renovar antes de 17/12/2027 |
-| Turnstile real | Widget de produção com os domínios cadastrados; chave secreta salva e leitura testada na versão atual (23/12) | Testar na 3.0 a leitura e, no Worker de teste, o cadastro (ação `interesse`) |
+| Turnstile real | Widget de produção com os domínios cadastrados; chave secreta salva; leitura testada em produção (23/12) e na 3.0, no Worker de teste (24/12) | Testar no Worker de teste o cadastro (ação `interesse`) |
 | Leitura real com a chave Anthropic debitando crédito | Validada no teste (ver abaixo) e, segundo o responsável, na produção | Repetir na conferência da virada |
 | Aba de rede: o que sai do aparelho por fluxo | Não feito no teste | Registrar: leitura local, leitura com IA, login, cadastro de eventos |
 | Aviso onde a IA recebe dados | Existe: confirmação antes de cada envio | Nada |
@@ -72,7 +72,8 @@ e a 3.0 declara essa mesma migração. Publicar a 3.0, portanto, **não é mais 
 |---|---|---|
 | 07/12 e 17/12 | `f49b3a46`, `cf5dd6f7` | Código antigo, só KV, **sem** `COFRE`. Não voltar para cá |
 | 20/12 | `304350b2` | Primeira com `COFRE`. Leitura com IA falhava: faltavam as chaves do Turnstile |
-| 23/12 | `9805c92b` | **No ar.** Branch `rodape/simbolo-sem-nome`, commit `baa8922`: leitura corrigida e testada pelo responsável |
+| 23/12 | `9805c92b` | Commit `baa8922`: leitura corrigida e testada pelo responsável |
+| 24/12 | `44748d74` | **No ar.** Branch `rodape/simbolo-sem-nome`, commit `b049bd7`: a anterior mais a correção da situação de "Nome do evento" no guia |
 
 ### O que acontece ao publicar a 3.0
 
@@ -88,13 +89,13 @@ e a 3.0 declara essa mesma migração. Publicar a 3.0, portanto, **não é mais 
 1. `MANUTENCAO = "1"`: interrompe tudo em `/api/` (menos a saúde) sem apagar dados.
 2. Problema no app novo: corrigir e publicar de novo sobre a 3.0.
 3. Voltar ao Certifica Lattes: publicar de novo a versão que está no ar hoje, do branch `rodape/simbolo-sem-nome`
-   (commit `baa8922`), que declara o `CofreDO` e tem a leitura corrigida. Em um clone limpo desse branch:
+   (commit `b049bd7`), que declara o `CofreDO` e tem a leitura corrigida. Em um clone limpo desse branch:
 
    ```bash
    npm ci && VITE_TURNSTILE_SITEKEY=0x4AAAAAAGj4zGaSftvzSufi npm run build && npm run deploy -w worker
    ```
 
-   Alternativa mais rápida, **não ensaiada**: na pasta `worker`, `npx wrangler rollback 9805c92b-96a2-4a8b-b498-c655ee56f5df`.
+   Alternativa mais rápida, **não ensaiada**: na pasta `worker`, `npx wrangler rollback 44748d74-7256-420f-9259-c0d762558ced`.
    Não há migração nova entre essa versão e a 3.0, então o impedimento de 17/12 não deve se aplicar. O Cloudflare pode apagar versões com mais de 30 dias.
    Depois de voltar, conferir `/api/saude`, uma leitura e o saldo da conta de conferência.
    Não usar mais `seguranca/login-erros-limites-20261207`: não tem a correção da leitura.
