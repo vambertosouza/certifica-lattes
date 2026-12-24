@@ -57,7 +57,7 @@ async function analyze(doc: AppDoc | null) {
       catch (e) { if ((e as Error).name === 'AbortError') throw new ApiError('cancelado', 'Leitura interrompida.'); /* sem OCR, a IA lê a imagem */ }
     }
     setProgress(doc, 'Enviando ao serviço de leitura…');
-    const token = S.api.turnstile ? await getTurnstileToken() : undefined;
+    const token = S.api.turnstile ? await getTurnstileToken(doc.ctl.signal) : undefined;
     setProgress(doc, 'Aguardando a leitura…');
     const t0 = performance.now();
     const r = await lerDocumento(doc, doc.ctl.signal, token);
