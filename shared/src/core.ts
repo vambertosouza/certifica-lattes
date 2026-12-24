@@ -131,6 +131,8 @@ export function fillTemplate(doc: Analysis, tpl: string): { v: string; st: Field
   let st = 'ok' as FieldState, any = false;
   const v = String(tpl).replace(/\{(\w+)\}/g, (_, k) => {
     const r = varValue(doc, k); if (r.skip) return '';
+    // Evento ausente, mas a atividade entra no lugar: a situação é a da atividade, não "não informado".
+    if (k === 'evento' && r.st === 'ausente' && vars.includes('atividade_se_sem_evento')) return '';
     if (r.v) { any = true; st = worst(st, r.st); } else st = worst(st, r.st === 'conferir' ? 'conferir' : 'ausente');
     return r.v;
   }).replace(/^[\s\-–,;]+|[\s\-–,;]+$/g, '').trim();
